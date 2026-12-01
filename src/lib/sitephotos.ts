@@ -17,7 +17,20 @@ export const SITE_ORIGIN = "https://philipkarto.com";
 // Seules les images hebergees ici sont acceptees a l'import.
 export const SITE_CDN_PREFIX = "https://cdn.shopify.com/s/files/1/0753/3405/8296/files/";
 
-export type SiteProduct = { id: number; title: string; handle: string; images: { src: string; position: number }[] };
+export type SiteVariant = {
+  sku: string | null;
+  option1: string | null;
+  option2: string | null;
+  option3: string | null;
+};
+export type SiteProduct = {
+  id: number;
+  title: string;
+  handle: string;
+  options?: { name: string; position: number; values: string[] }[];
+  variants?: SiteVariant[];
+  images: { src: string; position: number }[];
+};
 
 export type SiteSide = "front" | "back";
 export type SitePhoto = { key: string; src: string; side: SiteSide };
@@ -85,24 +98,79 @@ const CODE_TO_COLOR: Record<string, string> = {
 // photo du site que si le produit n'a qu'une seule couleur.
 const WILDCARD_COLORS = new Set(["single-color", "none", ""]);
 
-type SiteImageInfo = { color: string; side: SiteSide };
+const COLOR_WORDS = new Set([
+  "orange", "green", "blue", "beige", "cream", "pink", "black", "khaki", "kaki", "yellow", "grey", "gray",
+  "olive", "rainbow", "white", "red", "purple", "brown", "silver", "gold",
+]);
+const COLOR_FILLERS = new Set(["off", "single", "color", "colour", "multi", "multicolor"]);
 
-// "pk03_love_neverfull_pink_front-view" -> { color: "pink", side: "front" }
-export function parseImageName(src: string): (SiteImageInfo & { key: string }) | null {
+// "beige", "white-purple-blue", "single-color" : un jeton de nom de fichier qui est une couleur.
+function isColorToken(token: string): boolean {
+  const parts = token.toLowerCase().split("-").filter(Boolean);
+  return parts.length > 0 && parts.every((p) => COLOR_WORDS.has(p) || COLOR_FILLERS.has(p));
+}
+
+export type SiteImageInfo = {
+  key: string;
+  side: SiteSide;
+  color: string; // couleur canonique ("single-color" si le nom n'en dit pas)
+  family: FamilyKey | null; // famille de sac lue dans le nom du fichier, si elle y est
+  rank: number; // 0 = nom standard ; plus grand = moins fiable (ancien nom, variante -alt)
+};
+
+// Noms de fichiers du site (le plus souvent standards, parfois anciens) :
+//   pk03_love_neverfull_pink_front-view.jpg            standard
+//   pk01_rainbow_speedy_black-grey-off-white_back-view_<uuid>.png   suffixe ajoute
+//   keepall_square_painted_beige_frontview.png         irregulier
+//   2Speedy-Square-Python-gray-front.jpg               ancien
+// Les photos d'ambiance / de detail / de cote (hero, macro, side) sont ignorees.
+export function parseImageName(src: string): SiteImageInfo | null {
   const base = decodeURIComponent(src.split("?")[0].split("/").pop() ?? "");
   const stem = base.replace(/\.[a-z0-9]+$/i, "");
   const tokens = stem.split("_");
-  if (tokens.length < 3) return null;
-  const view = /^(front|back)-view/i.exec(tokens[tokens.length - 1]);
-  if (!view) return null;
-  return { key: base, color: canonColor(tokens[tokens.length - 2]), side: view[1].toLowerCase() as SiteSide };
+
+  const viewIdx = tokens.findIndex((t) => /^(front|back)-?view(-alt)?$/i.test(t));
+  let side: SiteSide;
+  let color: string | null = null;
+  let standard = false;
+
+  if (viewIdx >= 1) {
+    side = tokens[viewIdx].toLowerCase().startsWith("front") ? "front" : "back";
+    for (let i = viewIdx - 1; i >= 0; i--) {
+      if (isColorToken(tokens[i])) {
+        color = canonColor(tokens[i]);
+        break;
+      }
+    }
+    standard = /^(pk\d\d|metamorphosis)$/i.test(tokens[0]) && /-view/i.test(tokens[viewIdx]);
+  } else {
+    const words = stem.toLowerCase().split(/[_-]+/);
+    const sideWord = words.find((w) => w === "front" || w === "back");
+    if (!sideWord) return null;
+    side = sideWord as SiteSide;
+    for (let i = words.length - 1; i >= 0; i--) {
+      if (COLOR_WORDS.has(words[i])) {
+        color = canonColor(words[i]);
+        break;
+      }
+    }
+  }
+
+  const words = stem.toLowerCase().split(/[_-]+/).map((w) => w.replace(/^\d+/, ""));
+  const family = FAMILIES.find((f) => words.includes(f.key))?.key ?? null;
+  const alt = /-alt\b/i.test(stem) || (viewIdx >= 0 && /^\d$/.test(tokens[viewIdx + 1] ?? ""));
+  return { key: base, side, color: color ?? "single-color", family, rank: (standard ? 0 : 2) + (alt ? 1 : 0) };
 }
 
 // Nom du site -> nom du design dans la matrice, quand ils different.
 const DESIGN_ALIASES: Record<string, string> = {
   rainbowsummer: "rainbow",
 };
-const normDesign = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+const normDesign = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/^the\s+/, "")
+    .replace(/[^a-z0-9]+/g, "");
 export const designKeyOf = (name: string) => DESIGN_ALIASES[normDesign(name)] ?? normDesign(name);
 
 export type CatalogPhotoRow = {
@@ -144,6 +212,28 @@ function rowColor(row: CatalogPhotoRow): string {
   return sheet ? canonColor(sheet.color) : "none";
 }
 
+// References (SKU) des variantes d'un produit qui correspondent a une couleur de
+// photo. L'option couleur est celle nommee « Color » ; a defaut, la premiere option
+// dont les valeurs ne sont pas des tailles. Produit sans option couleur, ou avec une
+// seule couleur : toutes les variantes (il n'y a qu'une couleur de photo a servir).
+// Produit multicolore : seules les variantes de la couleur de la photo.
+function variantSkus(product: SiteProduct, color: string, onlyColor: boolean): string[] {
+  const variants = product.variants ?? [];
+  const slots = (v: SiteVariant) => [v.option1, v.option2, v.option3];
+  let colorOption = (product.options ?? []).findIndex((o) => /^(colou?r|couleur)$/i.test(o.name));
+  if (colorOption < 0) {
+    colorOption = [0, 1, 2].find((i) => {
+      const values = variants.map((v) => slots(v)[i]).filter((x): x is string => Boolean(x));
+      return values.length > 0 && values.every((x) => !/^(\d{2}|PM|MM|GM)$/i.test(x.trim()));
+    }) ?? -1;
+  }
+  const withSku = variants.filter((v) => v.sku);
+  if (colorOption < 0) return onlyColor ? withSku.map((v) => v.sku as string) : [];
+  const colors = new Set(withSku.map((v) => canonColor(slots(v)[colorOption])));
+  if (colors.size <= 1) return withSku.map((v) => v.sku as string);
+  return withSku.filter((v) => canonColor(slots(v)[colorOption]) === color).map((v) => v.sku as string);
+}
+
 // Rapproche chaque (produit, couleur) du site des codes du catalogue : meme
 // design (nom), meme famille de sac, meme couleur. `onlyDesign` (acronyme)
 // restreint le resultat a la fiche d'un design.
@@ -169,28 +259,37 @@ export function matchSitePhotos(
     const title = parseProductTitle(product.title);
     if (!title) continue;
 
-    // Photos recto / verso du produit, par couleur (la premiere de chaque cote).
-    const byColor = new Map<string, { front: SitePhoto | null; back: SitePhoto | null }>();
+    // Photos recto / verso du produit, par couleur. Les galeries du site melangent
+    // parfois les familles (la fiche « Diams | Keepall » montre aussi des Speedy) :
+    // une photo n'est retenue que si son nom de fichier designe la famille du
+    // produit (ou n'en designe aucune). A egalite, le nom standard passe avant un
+    // ancien nom ou une variante « -alt », puis l'ordre de la galerie.
+    const byColor = new Map<string, { front: (SitePhoto & { rank: number }) | null; back: (SitePhoto & { rank: number }) | null }>();
     const ordered = [...product.images].sort((a, b) => a.position - b.position);
     for (const image of ordered) {
       const info = parseImageName(image.src);
       if (!info) continue;
+      if (info.family && info.family !== title.family) continue;
       const slot = byColor.get(info.color) ?? { front: null, back: null };
-      if (!slot[info.side]) slot[info.side] = { key: info.key, src: image.src, side: info.side };
+      const current = slot[info.side];
+      if (!current || info.rank < current.rank) slot[info.side] = { key: info.key, src: image.src, side: info.side, rank: info.rank };
       byColor.set(info.color, slot);
     }
     if (byColor.size === 0) continue;
 
-    const key = designKeyOf(title.design);
+    const keys = new Set([designKeyOf(title.design), designKeyOf(`${title.design} ${title.family}`)]);
     const oneColor = byColor.size === 1;
     let any = false;
 
     for (const [color, photos] of byColor) {
+      // Codes exacts : les references (SKU) que le site porte sur ses variantes.
+      const exact = new Set(variantSkus(product, color, oneColor));
       const targets = indexed.filter(
         (r) =>
-          r.designKey === key &&
-          r.family === title.family &&
-          (r.color === color || (oneColor && WILDCARD_COLORS.has(r.color))) &&
+          (exact.has(r.row.sku) ||
+            (keys.has(r.designKey) &&
+              r.family === title.family &&
+              (r.color === color || (oneColor && WILDCARD_COLORS.has(r.color))))) &&
           (!onlyDesign || r.design === onlyDesign)
       );
       if (targets.length === 0) continue;
@@ -201,8 +300,8 @@ export function matchSitePhotos(
         designName: targets[0].designName ?? title.design,
         family: title.family,
         color,
-        front: photos.front,
-        back: photos.back,
+        front: photos.front ? { key: photos.front.key, src: photos.front.src, side: "front" } : null,
+        back: photos.back ? { key: photos.back.key, src: photos.back.src, side: "back" } : null,
         targets: targets
           .map((t) => ({
             sku: t.row.sku,
