@@ -115,6 +115,9 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
         title="Codes PK"
         action={
           <div className="flex gap-2">
+            <LinkButton href="/catalogue/photos-site" variant="secondary">
+              Photos du site
+            </LinkButton>
             <LinkButton href="/catalogue/gamme" variant="secondary">
               Gamme 2027
             </LinkButton>

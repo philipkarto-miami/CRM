@@ -651,6 +651,12 @@ export function SkuDesignForm({
                 Recto et verso pour chaque couleur et chaque groupe de modèles coché. Une photo s&apos;applique à tous
                 les codes du groupe, dans cette couleur.
               </p>
+              <Link
+                href={`/catalogue/photos-site?design=${encodeURIComponent(design)}`}
+                className="mb-4 inline-block text-xs text-gold underline underline-offset-2"
+              >
+                Récupérer les photos depuis philipkarto.com →
+              </Link>
               {photoSlots.length === 0 || photoGroups.length === 0 ? (
                 <p className="text-sm text-paper/45">Coche un modèle et une couleur pour ajouter les photos.</p>
               ) : (

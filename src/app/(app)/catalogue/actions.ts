@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentProfile } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import {
   type SkuModelInput,
 } from "@/lib/sku";
 import { COMMERCIAL_EDITIONS, isExecutionKey } from "@/lib/execution";
+import { isAllowedSiteImage, siteImportUrl } from "@/lib/sitephotos";
 import type { StagePhase } from "@/types/database";
 
 function str(formData: FormData, key: string) {
@@ -549,4 +550,51 @@ export async function deleteSkuCatalogEntry(sku: string) {
   await supabase.from("sku_catalog").delete().eq("sku", sku);
   revalidatePath("/catalogue");
   redirect("/catalogue");
+}
+
+// Import d'UNE photo du site philipkarto.com (voir /catalogue/photos-site) : on la
+// telecharge (redimensionnee par le CDN), on la range dans le stockage du CRM et on
+// la pose en recto ou verso sur les codes indiques. Appelee photo par photo par
+// l'ecran d'import, pour qu'aucun appel ne soit trop long.
+export async function importSitePhoto(input: {
+  src: string;
+  side: "front" | "back";
+  skus: string[];
+}): Promise<{ ok?: true; error?: string }> {
+  const profile = await getCurrentProfile();
+  if (profile?.role !== "admin" && profile?.role !== "atelier") return { error: "Action réservée à l'admin et à l'atelier." };
+
+  if (typeof input?.src !== "string" || !isAllowedSiteImage(input.src)) return { error: "Image non autorisée." };
+  if (input.side !== "front" && input.side !== "back") return { error: "Côté de photo inconnu." };
+  const skus = [...new Set((input.skus ?? []).filter((s) => typeof s === "string" && s.length > 0 && s.length < 80))].slice(0, 300);
+  if (skus.length === 0) return { error: "Aucun code à mettre à jour." };
+
+  let res: Response;
+  try {
+    res = await fetch(siteImportUrl(input.src), { cache: "no-store", signal: AbortSignal.timeout(25_000) });
+  } catch {
+    return { error: "Le site ne répond pas." };
+  }
+  if (!res.ok) return { error: `Téléchargement impossible (${res.status}).` };
+  const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (!contentType.startsWith("image/")) return { error: "Le fichier reçu n'est pas une image." };
+  const bytes = await res.arrayBuffer();
+  if (bytes.byteLength === 0 || bytes.byteLength > 15 * 1024 * 1024) return { error: "Image vide ou trop lourde." };
+
+  const base = decodeURIComponent(input.src.split("?")[0].split("/").pop() ?? "photo").replace(/\.[a-z0-9]+$/i, "");
+  const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+  const path = `site-import/${Date.now()}-${base.replace(/[^a-zA-Z0-9.\-_]/g, "_")}.${ext}`;
+
+  const supabase = createClient();
+  const { error: uploadError } = await supabase.storage.from("sku-photos").upload(path, bytes, { contentType });
+  if (uploadError) return { error: uploadError.message };
+
+  const { data, error } = await supabase
+    .from("sku_catalog")
+    .update(input.side === "front" ? { photo_path: path } : { photo_path_back: path })
+    .in("sku", skus)
+    .select("sku");
+  if (error) return { error: error.message };
+  if (!data || data.length === 0) return { error: "Aucun code mis à jour." };
+  return { ok: true };
 }
