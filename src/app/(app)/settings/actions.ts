@@ -7,6 +7,7 @@ import { availabilityFromValues } from "@/lib/collection";
 import { COMMERCIAL_EDITIONS, isExecutionKey } from "@/lib/execution";
 import type { StagePhase, UserRole } from "@/types/database";
 import { t } from "@/lib/i18n/server";
+import { isSkuColorCode } from "@/lib/sku";
 import { isMissingFunction, isUuid, type PinResult } from "@/lib/access";
 import { setUnlockCookie } from "@/lib/access-server";
 
@@ -180,4 +181,47 @@ export async function changeSectionPin(formData: FormData): Promise<void> {
   if (res.status === "forbidden") redirect("/dashboard");
   if (res.status === "invalid") back("invalid");
   back("error");
+}
+
+// ── Couleurs des anciens codes (Réglages > Couleurs des anciens codes) ───────
+
+// Enregistre la couleur choisie pour des fiches d'anciens codes. Écrit UNIQUEMENT
+// la couleur (codes PK et acronymes jamais modifiés : la fonction SQL compare la
+// liste des codes avant / après et annule tout si elle diffère).
+export async function saveLegacyColors(formData: FormData): Promise<void> {
+  const profile = await getCurrentProfile();
+  if (profile?.role !== "admin") redirect("/dashboard");
+
+  const url = "/settings/couleurs";
+  const fail = (message: string): never => redirect(`${url}?error=${encodeURIComponent(message)}`);
+
+  const items: { design: string; color: string }[] = [];
+  for (const [key, value] of Array.from(formData.entries())) {
+    if (!key.startsWith("c:")) continue;
+    const design = key.slice(2);
+    const color = String(value);
+    if (design && isSkuColorCode(color)) items.push({ design, color });
+  }
+  if (items.length === 0) fail(t("Aucune couleur choisie : rien n'a été enregistré."));
+
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("set_legacy_design_colors", { p_items: items });
+  if (error) {
+    fail(
+      /set_legacy_design_colors|schema cache|find the function/i.test(error.message)
+        ? t("La migration 0038_couleurs_anciens_codes.sql n'est pas encore appliquée dans Supabase : lance-la dans l'éditeur SQL, puis réessaie.")
+        : error.message
+    );
+  }
+
+  revalidatePath("/catalogue", "layout");
+  revalidatePath(url);
+  redirect(
+    `${url}?saved=${encodeURIComponent(
+      t("{n} code(s) mis à jour dans {m} fiche(s). Les codes PK n'ont pas changé.", {
+        n: Number(data ?? 0),
+        m: items.length,
+      })
+    )}`
+  );
 }

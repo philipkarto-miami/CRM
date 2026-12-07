@@ -20,6 +20,7 @@ const NAV: { href: string; label: string; roles?: UserRole[] }[] = [
   { href: "/suppliers", label: "Fournisseurs" },
   { href: "/settings/collection", label: "Collection", roles: ["admin"] },
   { href: "/settings/stages", label: "Etapes de fabrication", roles: ["admin"] },
+  { href: "/settings/couleurs", label: "Couleurs des anciens codes", roles: ["admin"] },
   { href: "/settings/users", label: "Utilisateurs", roles: ["admin"] },
   { href: "/settings/access", label: "Code d'accès", roles: ["admin"] },
 ];
