@@ -56,7 +56,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
     setError(null);
     const r = await post(`/api/atelier/${bagId}/timer`, { stageId, action, reason });
     if (!r.ok) setError(t(String(r.data.error ?? "Une erreur est survenue.")));
-    // Étape terminée : on enchaîne sur la suivante (sans lancer son chrono).
+    // Étape terminée : on enchaîne sur la suivante et son chrono démarre aussitôt.
     if (r.ok && action === "finish") {
       await goNext();
       return;
@@ -65,13 +65,23 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
     setBusy(false);
   }
 
-  /** Prochaine étape prête après celle-ci (puis avant) ; aucune → retour aux étapes du sac. */
+  /**
+   * Prochaine étape prête après celle-ci : son chrono démarre automatiquement.
+   * À défaut, une étape prête plus tôt dans la liste (ouverte sans chrono) ;
+   * aucune → retour aux étapes du sac.
+   */
   async function goNext() {
     const res = await fetch(`/api/atelier/${bagId}`, { cache: "no-store" }).catch(() => null);
     const bv = res?.ok ? ((await res.json().catch(() => null)) as BagView | null) : null;
     const stages = bv?.stages ?? [];
     const i = stages.findIndex((x) => x.id === stageId);
-    const next = [...stages.slice(i + 1), ...stages.slice(0, Math.max(i, 0))].find((x) => x.status === "ready");
+    const following = stages.slice(i + 1).find((x) => x.status === "ready");
+    const earlier = stages.slice(0, Math.max(i, 0)).find((x) => x.status === "ready");
+    const next = following ?? earlier;
+    if (following) {
+      // Si le démarrage échoue, l'écran de l'étape propose le bouton « Démarrer ».
+      await post(`/api/atelier/${bagId}/timer`, { stageId: following.id, action: "start" });
+    }
     router.push(next ? `/atelier/${bagId}/${next.id}` : `/atelier/${bagId}`);
     router.refresh();
     setBusy(false);
