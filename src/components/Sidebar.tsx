@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/database";
 import { LogoutButton } from "@/components/LogoutButton";
 import { useT } from "@/lib/i18n/client";
+import { isProtectedPath } from "@/lib/access";
+import { lockSections } from "@/app/(app)/unlock/actions";
 
 const NAV: { href: string; label: string; roles?: UserRole[] }[] = [
   { href: "/dashboard", label: "Tableau de bord" },
@@ -19,15 +21,34 @@ const NAV: { href: string; label: string; roles?: UserRole[] }[] = [
   { href: "/settings/collection", label: "Collection", roles: ["admin"] },
   { href: "/settings/stages", label: "Etapes de fabrication", roles: ["admin"] },
   { href: "/settings/users", label: "Utilisateurs", roles: ["admin"] },
+  { href: "/settings/access", label: "Code d'accès", roles: ["admin"] },
 ];
+
+// Cadenas des sections protégées par le code d'accès (fermé tant que le code n'a
+// pas été saisi, ouvert ensuite).
+function Padlock({ open }: { open: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 opacity-70">
+      <rect x="3" y="7" width="10" height="7" rx="1" stroke="currentColor" strokeWidth="1.3" />
+      <path
+        d={open ? "M5.5 7V4.5a2.5 2.5 0 0 1 4.9-.7" : "M5.5 7V4.5a2.5 2.5 0 0 1 5 0V7"}
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function SidebarContent({
   role,
   fullName,
+  unlocked,
   onNavigate,
 }: {
   role: UserRole;
   fullName: string;
+  unlocked: boolean;
   onNavigate?: () => void;
 }) {
   const t = useT();
@@ -50,13 +71,14 @@ function SidebarContent({
               href={item.href}
               onClick={onNavigate}
               className={cn(
-                "block px-3 py-2 text-sm tracking-wide transition-colors",
+                "flex items-center justify-between gap-2 px-3 py-2 text-sm tracking-wide transition-colors",
                 active
                   ? "border-l-2 border-gold bg-white/5 text-goldBright"
                   : "border-l-2 border-transparent text-white/50 hover:text-white/90"
               )}
             >
-              {t(item.label)}
+              <span>{t(item.label)}</span>
+              {isProtectedPath(item.href) && <Padlock open={unlocked} />}
             </Link>
           );
         })}
@@ -65,13 +87,25 @@ function SidebarContent({
       <div className="border-t border-white/10 px-6 py-4">
         <p className="text-sm text-white/80">{fullName}</p>
         <p className="mb-3 text-xs uppercase tracking-widest2 text-white/30">{role}</p>
-        <LogoutButton />
+        <div className="flex items-center gap-4">
+          <LogoutButton />
+          {unlocked && (
+            <form action={lockSections}>
+              <button
+                type="submit"
+                className="text-xs uppercase tracking-widest2 text-white/50 hover:text-goldBright"
+              >
+                {t("Verrouiller")}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </>
   );
 }
 
-export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }) {
+export function Sidebar({ role, fullName, unlocked }: { role: UserRole; fullName: string; unlocked: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -104,7 +138,7 @@ export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }
 
       {/* Sidebar desktop, toujours visible a partir de md. */}
       <aside className="hidden h-screen w-64 shrink-0 flex-col bg-brandDark md:flex">
-        <SidebarContent role={role} fullName={fullName} />
+        <SidebarContent role={role} fullName={fullName} unlocked={unlocked} />
       </aside>
 
       {/* Drawer mobile : overlay + panneau glissant, memes contenus. */}
@@ -117,7 +151,7 @@ export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }
             className="absolute inset-0 bg-black/40"
           />
           <aside className="relative flex h-full w-72 max-w-[80vw] flex-col bg-brandDark shadow-xl">
-            <SidebarContent role={role} fullName={fullName} onNavigate={() => setOpen(false)} />
+            <SidebarContent role={role} fullName={fullName} unlocked={unlocked} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}

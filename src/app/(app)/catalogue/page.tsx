@@ -106,6 +106,11 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
     }
   }
 
+  // D'abord les fiches qui ont une photo (celle qu'on voit reellement), puis les
+  // autres ; ordre alphabetique conserve dans chaque groupe (tri stable).
+  const hasPhoto = (c: (typeof cards)[number]) => Boolean(c.card.photoPath && photoUrls.has(c.card.photoPath));
+  cards.sort((a, b) => Number(hasPhoto(b)) - Number(hasPhoto(a)));
+
   const codeCount = cards.reduce((sum, c) => sum + (nq ? c.matched.length : c.card.codes.length), 0);
 
   return (

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
+import { clearUnlock } from "@/app/(app)/unlock/actions";
 
 export function LogoutButton() {
   const t = useT();
@@ -12,6 +13,8 @@ export function LogoutButton() {
   return (
     <button
       onClick={async () => {
+        // Referme les sections protegees (jeton revoque) tant que la session existe encore.
+        await clearUnlock().catch(() => {});
         await supabase.auth.signOut();
         router.push("/login");
         router.refresh();

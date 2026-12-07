@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { UNLOCK_COOKIE, isProtectedPath, isUuid } from "@/lib/access";
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 
@@ -100,6 +101,37 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
+  }
+
+  // Sections protegees par le code d'acces (catalogue, commandes, fournisseurs,
+  // clients Pro) : le jeton du cookie doit etre valable pour CET utilisateur.
+  // Les actions serveur de ces pages passent aussi par ici (meme URL).
+  if (user && isProtectedPath(request.nextUrl.pathname)) {
+    const token = request.cookies.get(UNLOCK_COOKIE)?.value;
+    let unlocked = false;
+    if (isUuid(token)) {
+      try {
+        const { data, error } = await withDeadline(Promise.resolve(supabase.rpc("section_unlock_valid", { p_token: token })), 6000);
+        if (error && /fetch|network|timeout|abort/i.test(error.message)) return unavailable();
+        // Autre erreur (ex: migration 0037 absente) : on reste verrouille, la page
+        // de saisie explique quoi faire.
+        unlocked = !error && data === true;
+      } catch {
+        return unavailable();
+      }
+    }
+    if (!unlocked) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/unlock";
+      url.search = "";
+      url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+      // 303 : une action serveur (POST) ne doit pas etre rejouee sur /unlock.
+      const response = NextResponse.redirect(url, request.method === "GET" ? 307 : 303);
+      // Conserve les cookies de session Supabase eventuellement rafraichis.
+      supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+      if (token) response.cookies.delete(UNLOCK_COOKIE);
+      return response;
+    }
   }
 
   return supabaseResponse;
