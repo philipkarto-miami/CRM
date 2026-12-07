@@ -7,6 +7,8 @@ import { availabilityFromValues } from "@/lib/collection";
 import { COMMERCIAL_EDITIONS, isExecutionKey } from "@/lib/execution";
 import type { StagePhase, UserRole } from "@/types/database";
 import { t } from "@/lib/i18n/server";
+import { isMissingFunction, isUuid, type PinResult } from "@/lib/access";
+import { setUnlockCookie } from "@/lib/access-server";
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -139,4 +141,43 @@ export async function deleteCollectionDesign(formData: FormData): Promise<void> 
   if (id) await createClient().from("collection_designs").delete().eq("id", id);
   revalidatePath(COLLECTION_URL);
   redirect(`${COLLECTION_URL}?saved=${encodeURIComponent(t("Design retire de la matrice"))}`);
+}
+
+// ── Code d'accès (Réglages > Code d'accès) ────────────────────────────────────
+
+// Change le code des sections protégées (admin, ancien code requis). Les autres
+// appareils sont reverrouillés ; l'admin qui change le code reste déverrouillé.
+export async function changeSectionPin(formData: FormData): Promise<void> {
+  const profile = await getCurrentProfile();
+  if (profile?.role !== "admin") redirect("/dashboard");
+
+  const back = (error: string, extra: Record<string, string | number> = {}): never => {
+    const params = new URLSearchParams({ e: error });
+    for (const [k, v] of Object.entries(extra)) params.set(k, String(v));
+    redirect(`/settings/access?${params.toString()}`);
+  };
+
+  const current = String(formData.get("current") ?? "").trim();
+  const next = String(formData.get("next") ?? "").trim();
+  const confirm = String(formData.get("confirm") ?? "").trim();
+
+  if (!/^[0-9]{4,8}$/.test(next)) back("invalid");
+  if (next !== confirm) back("mismatch");
+  if (!/^[0-9]{1,12}$/.test(current)) back("bad");
+
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("section_pin_change", { p_current: current, p_new: next });
+  if (error) back(isMissingFunction(error.message) ? "migration" : "error");
+
+  const res = (data ?? {}) as PinResult;
+  if (res.status === "ok" && isUuid(res.token)) {
+    setUnlockCookie(res.token);
+    revalidatePath("/settings/access");
+    redirect(`/settings/access?saved=${encodeURIComponent(t("Code d'accès modifié"))}`);
+  }
+  if (res.status === "locked") back("locked", { s: res.retry_seconds ?? 900 });
+  if (res.status === "bad") back("bad", { left: res.attempts_left ?? 0 });
+  if (res.status === "forbidden") redirect("/dashboard");
+  if (res.status === "invalid") back("invalid");
+  back("error");
 }

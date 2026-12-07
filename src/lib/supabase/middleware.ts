@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { UNLOCK_COOKIE, isProtectedPath, isUuid } from "@/lib/access";
+import { UNLOCK_COOKIE, isMissingFunction, isProtectedPath, isUuid } from "@/lib/access";
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 
@@ -109,6 +109,7 @@ export async function updateSession(request: NextRequest) {
   if (user && isProtectedPath(request.nextUrl.pathname)) {
     const token = request.cookies.get(UNLOCK_COOKIE)?.value;
     let unlocked = false;
+    let migrationMissing = false;
     if (isUuid(token)) {
       try {
         const { data, error } = await withDeadline(Promise.resolve(supabase.rpc("section_unlock_valid", { p_token: token })), 6000);
@@ -116,6 +117,7 @@ export async function updateSession(request: NextRequest) {
         // Autre erreur (ex: migration 0037 absente) : on reste verrouille, la page
         // de saisie explique quoi faire.
         unlocked = !error && data === true;
+        migrationMissing = !!error && isMissingFunction(error.message);
       } catch {
         return unavailable();
       }
@@ -125,6 +127,7 @@ export async function updateSession(request: NextRequest) {
       url.pathname = "/unlock";
       url.search = "";
       url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+      if (migrationMissing) url.searchParams.set("e", "migration");
       // 303 : une action serveur (POST) ne doit pas etre rejouee sur /unlock.
       const response = NextResponse.redirect(url, request.method === "GET" ? 307 : 303);
       // Conserve les cookies de session Supabase eventuellement rafraichis.
