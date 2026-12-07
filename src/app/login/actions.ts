@@ -8,10 +8,24 @@ export async function signIn(formData: FormData) {
   const password = String(formData.get("password") || "");
 
   const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  let message: string | null = null;
+  try {
+    // 8 s au plus : un Supabase en pause ne doit pas laisser la page tourner dans le vide.
+    const { error } = await Promise.race([
+      supabase.auth.signInWithPassword({ email, password }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("deadline")), 8000)),
+    ]);
+    if (error) {
+      message = /fetch|network|timeout|abort/i.test(error.message)
+        ? "Base de donnees injoignable (le projet Supabase est peut-etre en pause)."
+        : error.message;
+    }
+  } catch {
+    message = "Base de donnees injoignable (le projet Supabase est peut-etre en pause).";
+  }
 
-  if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  if (message) {
+    redirect(`/login?error=${encodeURIComponent(message)}`);
   }
 
   redirect("/dashboard");

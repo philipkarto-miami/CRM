@@ -3,6 +3,35 @@ import { NextResponse, type NextRequest } from "next/server";
 
 type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
 
+const DB_UNAVAILABLE = "Connexion a la base de donnees indisponible, reessaie dans une minute.";
+
+// Rend la main apres `ms` quoi qu'il arrive. Le client Supabase reessaie lui-meme
+// les appels reseau pendant ~30 s quand un jeton doit etre rafraichi : sans cette
+// limite, un Supabase injoignable (projet en pause, panne) laissait le middleware
+// attendre jusqu'a la coupure Vercel (ecran 504 MIDDLEWARE_INVOCATION_TIMEOUT).
+function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("deadline")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+// Cookie de session Supabase present ? (sb-<projet>-auth-token, eventuellement
+// en morceaux .0 / .1). Sans lui, personne n'est connecte : inutile d'appeler
+// Supabase pour le savoir.
+function hasAuthCookie(request: NextRequest): boolean {
+  return request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+}
+
 // Rafraichit la session Supabase a chaque requete et protege les routes
 // de l'application (tout sauf /login est reserve aux utilisateurs connectes).
 export async function updateSession(request: NextRequest) {
@@ -15,10 +44,10 @@ export async function updateSession(request: NextRequest) {
       global: {
         // Un Supabase lent a repondre (ex: sortie de pause du projet gratuit)
         // ne doit pas faire attendre le middleware jusqu'a la coupure Vercel
-        // (25s, ecran 504 brut pour le visiteur) : on abandonne l'appel apres
-        // 8s et on traite ca comme "verification impossible" plus bas.
+        // (25s, ecran 504 brut pour le visiteur) : on abandonne chaque appel apres
+        // 5s ; withDeadline() borne en plus l'ensemble (reessais compris).
         fetch: (url: RequestInfo | URL, options?: RequestInit) =>
-          fetch(url, { ...options, signal: AbortSignal.timeout(8000) }),
+          fetch(url, { ...options, signal: AbortSignal.timeout(5000) }),
       },
       cookies: {
         getAll() {
@@ -37,19 +66,28 @@ export async function updateSession(request: NextRequest) {
 
   const isLoginRoute = request.nextUrl.pathname.startsWith("/login");
 
-  let user = null;
-  try {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
-  } catch {
-    // Supabase injoignable/trop lent : on ne bloque pas la requete jusqu'au
-    // timeout Vercel, on renvoie plutot vers /login avec un message clair
-    // (l'utilisateur peut reessayer une fois Supabase revenu).
+  // Base injoignable / trop lente : on n'attend pas la coupure Vercel. Sur /login
+  // la page s'affiche quand meme (la connexion dira clairement ce qui se passe) ;
+  // ailleurs on renvoie vers /login avec un message.
+  const unavailable = () => {
     if (isLoginRoute) return supabaseResponse;
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("error", "Connexion a la base de donnees indisponible, reessaie dans une minute.");
+    url.searchParams.set("error", DB_UNAVAILABLE);
     return NextResponse.redirect(url);
+  };
+
+  let user = null;
+  if (hasAuthCookie(request)) {
+    try {
+      const { data, error } = await withDeadline(supabase.auth.getUser(), 6000);
+      if (error && (error.name === "AuthRetryableFetchError" || /fetch|network|timeout|abort/i.test(error.message))) {
+        return unavailable();
+      }
+      user = data.user;
+    } catch {
+      return unavailable();
+    }
   }
 
   if (!user && !isLoginRoute) {
