@@ -52,3 +52,19 @@ body {
   outline: none;
   border-color: #8a6a30;
 }
+
+/* Apparition du menu de langue (drapeaux). */
+@keyframes pk-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pk-pop {
+  transform-origin: top right;
+  animation: pk-pop 0.14s ease-out;
+}
