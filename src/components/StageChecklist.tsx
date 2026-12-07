@@ -6,6 +6,7 @@ import { PHASE_LABELS, PHASE_ORDER, STAGE_STATUS_LABELS } from "@/lib/constants"
 import { sortPhaseStages } from "@/lib/stages";
 import type { BagStageProgress, ProductionStage, StageStatus } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 type Progress = BagStageProgress & { production_stages: ProductionStage };
 
@@ -26,6 +27,7 @@ const STATUS_LABEL_COLOR: Record<StageStatus, string> = {
 };
 
 export function StageChecklist({ bagId, progress }: { bagId: string; progress: Progress[] }) {
+  const t = useT();
   const [isPending, startTransition] = useTransition();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +59,9 @@ export function StageChecklist({ bagId, progress }: { bagId: string; progress: P
         return (
           <div key={group.phase}>
             <div className="mb-2 flex items-center justify-between">
-              <p className="eyebrow">{PHASE_LABELS[group.phase]}</p>
+              <p className="eyebrow">{t(PHASE_LABELS[group.phase])}</p>
               <p className="text-xs text-paper/60">
-                {done}/{group.items.length} terminees
+                {done}/{group.items.length} {t("terminees")}
               </p>
             </div>
             <ul className="card divide-y divide-line/60 rounded-sm">
@@ -95,7 +97,7 @@ export function StageChecklist({ bagId, progress }: { bagId: string; progress: P
                           )}
                         </span>
                         <span className={cn("text-[15px]", checked ? "text-paper/50 line-through" : "text-paper/80")}>
-                          {item.production_stages.name}
+                          {t(item.production_stages.name)}
                         </span>
                       </button>
                     </li>
@@ -113,10 +115,10 @@ export function StageChecklist({ bagId, progress }: { bagId: string; progress: P
                       <span className="flex items-center gap-3">
                         <span className={cn("h-3 w-3 shrink-0 rounded-full", STATUS_DOT[item.status])} />
                         <span className={cn("text-[15px] text-paper/80", expanded && "font-semibold text-paper")}>
-                          {item.production_stages.name}
+                          {t(item.production_stages.name)}
                           {item.subcontract_note && (
                             <span className="ml-2 text-xs text-gold/80">
-                              (sous-traite : {item.subcontract_note})
+                              {t("(sous-traite :")} {item.subcontract_note})
                             </span>
                           )}
                         </span>
@@ -127,7 +129,7 @@ export function StageChecklist({ bagId, progress }: { bagId: string; progress: P
                           STATUS_LABEL_COLOR[item.status]
                         )}
                       >
-                        {STAGE_STATUS_LABELS[item.status]}
+                        {t(STAGE_STATUS_LABELS[item.status])}
                       </span>
                     </button>
 
@@ -151,7 +153,7 @@ export function StageChecklist({ bagId, progress }: { bagId: string; progress: P
                                       : "bg-white text-paper/50 hover:text-paper/80"
                                 )}
                               >
-                                {STAGE_STATUS_LABELS[status]}
+                                {t(STAGE_STATUS_LABELS[status])}
                               </button>
                             );
                           })}

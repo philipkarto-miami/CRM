@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { assignSku } from "../bags/actions";
 import { PAYMENT_STATUS_LABELS } from "@/lib/constants";
 import type { PaymentStatus } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -30,10 +31,10 @@ export async function createOrder(formData: FormData) {
     customerType === "particulier" ? str(formData, "individual_customer_name") : null;
 
   if (customerType === "professionnel" && !customerId) {
-    redirect(`/orders/new?error=${encodeURIComponent("Choisis un client professionnel")}`);
+    redirect(`/orders/new?error=${encodeURIComponent(t("Choisis un client professionnel"))}`);
   }
   if (customerType === "particulier" && !individualCustomerName) {
-    redirect(`/orders/new?error=${encodeURIComponent("Indique le nom ou la reference du client particulier")}`);
+    redirect(`/orders/new?error=${encodeURIComponent(t("Indique le nom ou la reference du client particulier"))}`);
   }
 
   // Une commande a soit un sac deja en stock, soit (si aucun sac disponible)
@@ -41,7 +42,7 @@ export async function createOrder(formData: FormData) {
   // commander" en attendant qu'un sac correspondant arrive. Le modele
   // fournisseur souhaite est derive du SKU (un SKU = un seul modele).
   if (!bagId && !desiredSku) {
-    redirect(`/orders/new?error=${encodeURIComponent("Choisis un sac en stock ou un modele PK souhaite")}`);
+    redirect(`/orders/new?error=${encodeURIComponent(t("Choisis un sac en stock ou un modele PK souhaite"))}`);
   }
 
   let desiredModelId: string | null = null;
@@ -59,7 +60,7 @@ export async function createOrder(formData: FormData) {
     if (!desiredModelId) {
       redirect(
         `/orders/new?error=${encodeURIComponent(
-          "Ce modele PK n'a pas de modele fournisseur renseigne — complete-le dans le catalogue avant de l'utiliser dans une commande."
+          t("Ce modele PK n'a pas de modele fournisseur renseigne — complete-le dans le catalogue avant de l'utiliser dans une commande.")
         )}`
       );
     }
@@ -74,7 +75,7 @@ export async function createOrder(formData: FormData) {
     if (bag?.sku && bag.sku !== desiredSku) {
       redirect(
         `/orders/new?error=${encodeURIComponent(
-          `Ce sac porte deja le SKU ${bag.sku}, different du SKU souhaite (${desiredSku}).`
+          t("Ce sac porte deja le SKU {sku}, different du SKU souhaite ({desiredSku}).", { sku: bag.sku, desiredSku })
         )}`
       );
     }
@@ -131,7 +132,7 @@ export async function createOrder(formData: FormData) {
   });
 
   revalidatePath("/orders");
-  redirect(`/orders?saved=${encodeURIComponent("Commande creee")}`);
+  redirect(`/orders?saved=${encodeURIComponent(t("Commande creee"))}`);
 }
 
 // Rattache un sac disponible en stock a une commande qui attendait en "sac
@@ -152,7 +153,7 @@ export async function linkOrderToBag(orderId: string, bagId: string): Promise<{ 
     .neq("status", "annule")
     .maybeSingle();
   if (alreadyLinked && alreadyLinked.id !== orderId) {
-    return { error: "Ce sac vient d'etre rattache a une autre commande." };
+    return { error: t("Ce sac vient d'etre rattache a une autre commande.") };
   }
 
   const [{ data: order }, { data: bag }] = await Promise.all([
@@ -164,8 +165,8 @@ export async function linkOrderToBag(orderId: string, bagId: string): Promise<{ 
     supabase.from("bags").select("sku, serial_number").eq("id", bagId).maybeSingle(),
   ]);
 
-  if (!order) return { error: "Commande introuvable." };
-  if (order.bag_id) return { error: "Cette commande a deja un sac rattache." };
+  if (!order) return { error: t("Commande introuvable.") };
+  if (order.bag_id) return { error: t("Cette commande a deja un sac rattache.") };
 
   // F1 : si la commande visait un SKU precis (modele PK), l'attribuer au
   // sac (memes etapes de fabrication que via la fiche sac) plutot que de se
@@ -173,7 +174,7 @@ export async function linkOrderToBag(orderId: string, bagId: string): Promise<{ 
   if (order.desired_sku && bag?.sku !== order.desired_sku) {
     if (bag?.sku) {
       return {
-        error: `Ce sac porte deja le SKU ${bag.sku}, different du SKU souhaite par la commande (${order.desired_sku}).`,
+        error: t("Ce sac porte deja le SKU {sku}, different du SKU souhaite par la commande ({desired_sku}).", { sku: bag.sku, desired_sku: order.desired_sku }),
       };
     }
     const assignResult = await assignSku(bagId, order.desired_sku);
@@ -191,7 +192,7 @@ export async function linkOrderToBag(orderId: string, bagId: string): Promise<{ 
     .maybeSingle();
 
   if (error) return { error: error.message };
-  if (!updated) return { error: "Cette commande a deja ete rattachee entre-temps." };
+  if (!updated) return { error: t("Cette commande a deja ete rattachee entre-temps.") };
 
   // Meme logique qu'a la creation : la date d'expedition prevue (et la
   // priorite) de la commande deviennent celles suivies sur le sac desormais

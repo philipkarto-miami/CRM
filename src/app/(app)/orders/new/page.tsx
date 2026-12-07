@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { PkModelBagPicker } from "@/components/PkModelBagPicker";
 import { CustomerTypePicker } from "@/components/CustomerTypePicker";
 import type { BagModel, Customer, SkuCatalog } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 export default async function NewOrderPage({ searchParams }: { searchParams: { error?: string } }) {
   const supabase = createClient();
@@ -36,58 +37,52 @@ export default async function NewOrderPage({ searchParams }: { searchParams: { e
     (s) => ({
       sku: s.sku,
       bagModelId: s.bag_model_id,
-      label: `${s.sku} — ${s.edition ?? "?"} (${s.bag_model_id ? modelLabelById.get(s.bag_model_id) ?? "modele inconnu" : "modele non renseigne"})`,
+      label: `${s.sku} — ${s.edition ?? "?"} (${s.bag_model_id ? modelLabelById.get(s.bag_model_id) ?? t("modele inconnu") : t("modele non renseigne")})`,
     })
   );
 
   return (
     <div className="max-w-2xl">
-      <PageHeader eyebrow="Commandes" title="Nouvelle commande" />
+      <PageHeader eyebrow={t("Commandes")} title={t("Nouvelle commande")} />
 
       {searchParams?.error && (
-        <p className="mb-4 text-sm text-red-400">Erreur : {searchParams.error}</p>
+        <p className="mb-4 text-sm text-red-400">{t("Erreur :")} {searchParams.error}</p>
       )}
 
       <form action={createOrder} className="card space-y-4 rounded-sm p-6">
-        <FormRow label="Nom de la commande">
-          <Input name="order_name" required placeholder="CMD-2607-01" />
+        <FormRow label={t("Nom de la commande")}>
+          <Input name="order_name" required placeholder={t("CMD-2607-01")} />
         </FormRow>
 
         <CustomerTypePicker customers={(customers as Pick<Customer, "id" | "full_name">[] | null) ?? []} />
 
         <PkModelBagPicker pkModels={pkModelOptions} bags={availableBags} />
         <p className="text-xs text-paper/40">
-          Un modele PK (SKU) correspond toujours a un seul modele de sac fournisseur : en le
-          choisissant, l&apos;outil ne propose que les sacs en stock compatibles (produits finis avec
-          ce SKU, ou encore en pieces detachees de ce modele). Si aucun ne convient, la commande part
-          en « Sac à commander ».
+          {t("Un modele PK (SKU) correspond toujours a un seul modele de sac fournisseur : en le choisissant, l'outil ne propose que les sacs en stock compatibles (produits finis avec ce SKU, ou encore en pieces detachees de ce modele). Si aucun ne convient, la commande part en « Sac à commander ».")}
         </p>
 
         <div className="grid grid-cols-2 gap-4">
-          <FormRow label="Date de commande">
+          <FormRow label={t("Date de commande")}>
             <Input type="date" name="order_date" defaultValue={new Date().toISOString().slice(0, 10)} />
           </FormRow>
-          <FormRow label="Date d'expedition prevue">
+          <FormRow label={t("Date d'expedition prevue")}>
             <Input type="date" name="expected_shipping_date" />
           </FormRow>
         </div>
         <p className="text-xs text-paper/40">
-          Cette date pilote le suivi des retards de fabrication : une fois le sac rattache, elle
-          s&apos;affiche sur sa fiche et declenche l&apos;alerte de retard si elle est depassee avant
-          l&apos;expedition. Par defaut, l&apos;ordre de fabrication suit cette date (la plus proche ou
-          la plus depassee en premier).
+          {t("Cette date pilote le suivi des retards de fabrication : une fois le sac rattache, elle s'affiche sur sa fiche et declenche l'alerte de retard si elle est depassee avant l'expedition. Par defaut, l'ordre de fabrication suit cette date (la plus proche ou la plus depassee en premier).")}
         </p>
 
         <label className="flex items-center gap-2 text-sm text-paper/70">
           <input type="checkbox" name="is_priority" className="accent-gold" />
-          Commande prioritaire (passe devant les autres sacs dans la file de fabrication)
+          {t("Commande prioritaire (passe devant les autres sacs dans la file de fabrication)")}
         </label>
 
-        <FormRow label="Notes">
+        <FormRow label={t("Notes")}>
           <Textarea name="notes" rows={3} />
         </FormRow>
 
-        <Button type="submit">Creer la commande</Button>
+        <Button type="submit">{t("Creer la commande")}</Button>
       </form>
     </div>
   );

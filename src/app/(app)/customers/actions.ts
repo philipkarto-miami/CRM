@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { t } from "@/lib/i18n/server";
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -39,7 +40,7 @@ export async function createCustomer(formData: FormData) {
   }
 
   revalidatePath("/customers");
-  redirect(`/customers?saved=${encodeURIComponent("Client cree")}`);
+  redirect(`/customers?saved=${encodeURIComponent(t("Client cree"))}`);
 }
 
 // Modification de la fiche d'un client pro (memes champs qu'a la creation).
@@ -49,14 +50,14 @@ export async function updateCustomer(customerId: string, formData: FormData) {
 
   const fullName = str(formData, "full_name")?.trim();
   if (!fullName) {
-    redirect(`${ficheUrl}?error=${encodeURIComponent("Le nom de la societe est obligatoire.")}`);
+    redirect(`${ficheUrl}?error=${encodeURIComponent(t("Le nom de la societe est obligatoire."))}`);
   }
 
   const paymentTerms = str(formData, "payment_terms") || "total";
   const percentRaw = str(formData, "payment_terms_percent");
   const paymentTermsPercent = paymentTerms === "partiel" && percentRaw ? Number(percentRaw) : null;
   if (paymentTerms === "partiel" && (!paymentTermsPercent || paymentTermsPercent < 1 || paymentTermsPercent > 100)) {
-    redirect(`${ficheUrl}?error=${encodeURIComponent("Indique un pourcentage d'acompte entre 1 et 100.")}`);
+    redirect(`${ficheUrl}?error=${encodeURIComponent(t("Indique un pourcentage d'acompte entre 1 et 100."))}`);
   }
 
   const { error } = await supabase
@@ -85,7 +86,7 @@ export async function updateCustomer(customerId: string, formData: FormData) {
 
   revalidatePath("/customers");
   revalidatePath(ficheUrl);
-  redirect(`${ficheUrl}?saved=${encodeURIComponent("Fiche client enregistree")}`);
+  redirect(`${ficheUrl}?saved=${encodeURIComponent(t("Fiche client enregistree"))}`);
 }
 
 export async function deleteCustomer(customerId: string) {

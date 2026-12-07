@@ -10,6 +10,7 @@ import { StageTargetInput } from "@/components/StageTargetInput";
 import { SavedToast } from "@/components/SavedToast";
 import { PHASE_LABELS, PHASE_ORDER } from "@/lib/constants";
 import type { ProductionStage } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 export default async function StagesSettingsPage() {
   const profile = await getCurrentProfile();
@@ -30,18 +31,18 @@ export default async function StagesSettingsPage() {
   return (
     <div>
       <SavedToast />
-      <PageHeader eyebrow="Parametres" title="Etapes de fabrication" />
+      <PageHeader eyebrow={t("Parametres")} title={t("Etapes de fabrication")} />
 
       <div className="grid grid-cols-3 gap-8">
         <div className="col-span-2 space-y-6">
           {grouped.map((group) => (
             <div key={group.phase}>
-              <p className="eyebrow mb-2">{PHASE_LABELS[group.phase]}</p>
+              <p className="eyebrow mb-2">{t(PHASE_LABELS[group.phase])}</p>
               <div className="card divide-y divide-line/60 rounded-sm">
                 {group.items.map((stage) => (
                   <div key={stage.id} className="flex items-center justify-between px-4 py-2.5">
                     <span className="text-sm text-paper/80">
-                      {stage.order_index}. {stage.name}
+                      {stage.order_index}. {t(stage.name)}
                     </span>
                     <div className="flex items-center gap-5">
                       {["disassembly", "manufacturing", "quality_control", "wrapping"].includes(stage.phase) && (
@@ -52,7 +53,7 @@ export default async function StagesSettingsPage() {
                   </div>
                 ))}
                 {group.items.length === 0 && (
-                  <p className="px-4 py-4 text-xs text-paper/30">Aucune etape</p>
+                  <p className="px-4 py-4 text-xs text-paper/30">{t("Aucune etape")}</p>
                 )}
               </div>
             </div>
@@ -60,30 +61,29 @@ export default async function StagesSettingsPage() {
         </div>
 
         <Card>
-          <CardTitle>Ajouter une etape</CardTitle>
+          <CardTitle>{t("Ajouter une etape")}</CardTitle>
           <form action={createStage} className="space-y-3">
-            <FormRow label="Phase">
+            <FormRow label={t("Phase")}>
               <Select name="phase" required>
                 {PHASE_ORDER.map((phase) => (
                   <option key={phase} value={phase}>
-                    {PHASE_LABELS[phase]}
+                    {t(PHASE_LABELS[phase])}
                   </option>
                 ))}
               </Select>
             </FormRow>
-            <FormRow label="Nom de l'etape">
+            <FormRow label={t("Nom de l'etape")}>
               <Input name="name" required />
             </FormRow>
-            <FormRow label="Ordre">
+            <FormRow label={t("Ordre")}>
               <Input type="number" name="order_index" defaultValue={1} min={1} required />
             </FormRow>
             <Button type="submit" className="w-full">
-              Ajouter
+              {t("Ajouter")}
             </Button>
           </form>
           <p className="mt-4 text-xs text-paper/40">
-            Note : ajouter/desactiver une etape ici ne modifie pas les sacs deja en cours de
-            fabrication, seulement les nouveaux sacs crees ensuite.
+            {t("Note : ajouter/desactiver une etape ici ne modifie pas les sacs deja en cours de fabrication, seulement les nouveaux sacs crees ensuite.")}
           </p>
         </Card>
       </div>

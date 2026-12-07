@@ -5,6 +5,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { SavedToast } from "@/components/SavedToast";
 import { MIGRATION_0029_MESSAGE, deriveDesign, fetchAllRows } from "@/lib/catalogue";
 import { commercialEditionFor, executionLabel } from "@/lib/execution";
+import { t } from "@/lib/i18n/server";
 
 type CatalogRow = { sku: string; design?: string | null; edition: string | null; photo_path: string | null };
 
@@ -111,29 +112,29 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
     <div>
       <SavedToast />
       <PageHeader
-        eyebrow="Catalogue"
-        title="Codes PK"
+        eyebrow={t("Catalogue")}
+        title={t("Codes PK")}
         action={
           <div className="flex gap-2">
             <LinkButton href="/catalogue/photos-site" variant="secondary">
-              Photos du site
+              {t("Photos du site")}
             </LinkButton>
             <LinkButton href="/catalogue/gamme" variant="secondary">
-              Gamme 2027
+              {t("Gamme 2027")}
             </LinkButton>
-            <LinkButton href="/catalogue/new">+ Nouveau design</LinkButton>
+            <LinkButton href="/catalogue/new">{t("+ Nouveau design")}</LinkButton>
           </div>
         }
       />
 
       {error && (
         <p className="mb-4 rounded-sm border border-danger bg-danger/5 px-3.5 py-2.5 text-xs text-danger">
-          Impossible de lire le catalogue : {error}
+          {t("Impossible de lire le catalogue :")} {error}
         </p>
       )}
       {!error && migrationMissing && (
         <p className="mb-4 rounded-sm border border-line bg-gold/5 px-3.5 py-2.5 text-xs text-paper/70">
-          {MIGRATION_0029_MESSAGE}
+          {t(MIGRATION_0029_MESSAGE)}
         </p>
       )}
 
@@ -142,14 +143,14 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
           type="search"
           name="q"
           defaultValue={searchParams?.q ?? ""}
-          placeholder="Rechercher un design, un code ou une edition (ex: Square, PKPOP35, PK.03)"
+          placeholder={t("Rechercher un design, un code ou une edition (ex: Square, PKPOP35, PK.03)")}
           className="input-base w-full max-w-md px-3 py-2 text-sm"
         />
       </form>
 
       <p className="mb-3 text-xs text-paper/40">
-        {cards.length} design{cards.length > 1 ? "s" : ""} · {codeCount} code{codeCount > 1 ? "s" : ""} PK
-        {q ? ` correspondant a "${searchParams?.q?.trim()}"` : ""}
+        {cards.length} {cards.length > 1 ? t("designs") : t("design")} · {codeCount} {codeCount > 1 ? t("codes") : t("code")} {t("PK")}
+        {q ? (" " + t("correspondant a \"{p1}\"", { p1: searchParams?.q?.trim() })) : ""}
       </p>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -165,18 +166,18 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={photoUrls.get(card.photoPath)} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-xs text-paper/30">Pas de photo</span>
+                    <span className="text-xs text-paper/30">{t("Pas de photo")}</span>
                   )}
                 </div>
-                <p className="text-sm text-paper/80">{card.name ?? `PK${card.design}`}</p>
+                <p className="text-sm text-paper/80">{card.name ?? t("PK{design}", { design: card.design })}</p>
                 <p className="text-xs text-paper/40">
-                  {card.name ? `PK${card.design} · ` : ""}
-                  {card.codes.length} code{card.codes.length > 1 ? "s" : ""}
+                  {card.name ? (t("PK{design}", { design: card.design }) + " · ") : ""}
+                  {card.codes.length} {card.codes.length > 1 ? t("codes") : t("code")}
                   {card.edition ? ` · ${card.edition}` : ""}
                 </p>
                 {(commercialEditionFor(card.commercial, card.edition) || card.execution) && (
                   <p className="text-[11px] text-paper/45">
-                    {[commercialEditionFor(card.commercial, card.edition), executionLabel(card.execution)]
+                    {[commercialEditionFor(card.commercial, card.edition), t(executionLabel(card.execution))]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -188,7 +189,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
                     <Link
                       key={code}
                       href={`/catalogue/${encodeURIComponent(code)}`}
-                      title="Ouvrir ce code"
+                      title={t("Ouvrir ce code")}
                       className="rounded-sm border border-gold/50 bg-gold/10 px-1.5 py-0.5 font-mono text-[11px] text-paper/80 hover:border-gold"
                     >
                       {code}
@@ -200,7 +201,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: { 
             </div>
           );
         })}
-        {cards.length === 0 && <p className="col-span-full py-10 text-center text-paper/40">Aucun design trouve.</p>}
+        {cards.length === 0 && <p className="col-span-full py-10 text-center text-paper/40">{t("Aucun design trouve.")}</p>}
       </div>
     </div>
   );

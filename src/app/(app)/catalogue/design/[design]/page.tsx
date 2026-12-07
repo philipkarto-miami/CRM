@@ -7,6 +7,7 @@ import { MIGRATION_0029_MESSAGE, deriveDesign, fetchAllRows, fetchCollection } f
 import { COLOR_NONE, photoGroupOf, type DesignRow } from "@/lib/sku";
 import { toRecipeSteps } from "@/lib/stages";
 import { isExecutionKey, type ExecutionKey } from "@/lib/execution";
+import { t } from "@/lib/i18n/server";
 
 type CatalogRow = {
   sku: string;
@@ -62,15 +63,15 @@ export default async function SkuDesignPage({
       <div>
         <p className="text-xs uppercase tracking-widest2 text-gold">
           <Link href="/catalogue" className="text-paper/45 hover:text-gold">
-            Catalogue
+            {t("Catalogue")}
           </Link>{" "}
-          <span className="text-paper/45">/</span> PK{design}
+          <span className="text-paper/45">/</span> {t("PK")}{design}
         </p>
-        <h2 className="mt-0.5 font-serif text-2xl text-paper">PK{design}</h2>
+        <h2 className="mt-0.5 font-serif text-2xl text-paper">{t("PK")}{design}</h2>
         <p className="mt-4 max-w-xl rounded-sm border border-line bg-gold/5 px-3.5 py-2.5 text-sm text-paper/70">
-          {MIGRATION_0029_MESSAGE}
+          {t(MIGRATION_0029_MESSAGE)}
         </p>
-        <p className="mt-2 text-xs text-paper/40">Detail technique : {catalog.error}</p>
+        <p className="mt-2 text-xs text-paper/40">{t("Detail technique :")} {catalog.error}</p>
       </div>
     );
   }
@@ -205,7 +206,7 @@ export default async function SkuDesignPage({
         rows={rows}
         allSkus={catalog.rows.map((r) => r.sku)}
         photos={photos}
-        stepOptions={toRecipeSteps(stages ?? [])}
+        stepOptions={toRecipeSteps((stages ?? []).map((s) => ({ ...s, name: t(s.name) })))}
         recipes={recipes}
         divergentColors={divergentColors}
         referenceRecipe={referenceRecipe}

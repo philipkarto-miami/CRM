@@ -5,6 +5,7 @@ import { SavedToast } from "@/components/SavedToast";
 import { CollectionDesignForm } from "@/components/CollectionDesignForm";
 import { parseAvailability, type CollectionDesign } from "@/lib/collection";
 import { COMMERCIAL_EDITIONS, isExecutionKey } from "@/lib/execution";
+import { t } from "@/lib/i18n/server";
 
 // Reglages > Collection : la matrice des editions (quels designs, dans quelle
 // edition, en quels modeles et tailles). Elle alimente « Nouveau design » (les
@@ -41,17 +42,15 @@ export default async function CollectionSettingsPage({ searchParams }: { searchP
   return (
     <div>
       <SavedToast />
-      <PageHeader eyebrow="Parametres" title="Collection" />
+      <PageHeader eyebrow={t("Parametres")} title={t("Collection")} />
       <p className="-mt-4 mb-6 max-w-2xl text-sm text-paper/55">
-        La matrice des éditions : pour chaque design, son édition et les modèles vendus. « Nouveau design » coche les
-        modèles d&apos;office, et le catalogue signale ce qui manque ou sort de la gamme.
+        {t("La matrice des éditions : pour chaque design, son édition et les modèles vendus. « Nouveau design » coche les modèles d'office, et le catalogue signale ce qui manque ou sort de la gamme.")}
       </p>
 
-      {searchParams?.error && <p className="mb-4 text-sm text-danger">Erreur : {searchParams.error}</p>}
+      {searchParams?.error && <p className="mb-4 text-sm text-danger">{t("Erreur :")} {searchParams.error}</p>}
       {error && (
         <p className="mb-4 rounded-sm border border-line bg-gold/5 px-3.5 py-2.5 text-sm text-paper/70">
-          La migration 0036_matrice_collection.sql n&apos;est pas encore appliquée dans Supabase : lance-la dans
-          l&apos;éditeur SQL pour activer la matrice.
+          {t("La migration 0036_matrice_collection.sql n'est pas encore appliquée dans Supabase : lance-la dans l'éditeur SQL pour activer la matrice.")}
         </p>
       )}
 
@@ -71,7 +70,7 @@ export default async function CollectionSettingsPage({ searchParams }: { searchP
           ))}
 
           <section>
-            <p className="eyebrow mb-2">Ajouter un design</p>
+            <p className="eyebrow mb-2">{t("Ajouter un design")}</p>
             <CollectionDesignForm />
           </section>
         </div>

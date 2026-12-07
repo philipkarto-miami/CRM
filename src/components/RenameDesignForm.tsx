@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { renameSkuDesign } from "@/app/(app)/catalogue/actions";
 import { normalizeDesign } from "@/lib/sku";
+import { useT } from "@/lib/i18n/client";
 
 // Renommer l'acronyme d'un design = renommer tous ses codes PK (PKSBLK30 ->
 // PKXYZ30...). Les sacs et commandes qui utilisent ces codes sont mis a jour
@@ -21,6 +22,7 @@ export function RenameDesignForm({
   bagsCount: number;
   ordersCount: number;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(design);
   const [submitting, setSubmitting] = useState(false);
@@ -40,9 +42,16 @@ export function RenameDesignForm({
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     const ok = window.confirm(
-      `Renommer PK${design} en PK${value} ?\n\n${renamed.length} code${renamed.length > 1 ? "s" : ""} PK ` +
-        `(${renamed[0]?.from} devient ${renamed[0]?.to}${renamed.length > 1 ? "…" : ""}), ` +
-        `${bagsCount} sac${bagsCount > 1 ? "s" : ""} et ${ordersCount} commande${ordersCount > 1 ? "s" : ""} mis à jour.`
+      t("Renommer PK{design} en PK{value} ?", { design, value }) +
+        "\n\n" +
+        t("Codes PK renommés : {count} (ex : {from} devient {to}{more})", {
+          count: renamed.length,
+          from: renamed[0]?.from,
+          to: renamed[0]?.to,
+          more: renamed.length > 1 ? "…" : "",
+        }) +
+        "\n" +
+        t("Sacs mis à jour : {bags} · Commandes mises à jour : {orders}", { bags: bagsCount, orders: ordersCount })
     );
     if (!ok) {
       e.preventDefault();
@@ -58,7 +67,7 @@ export function RenameDesignForm({
         onClick={() => setOpen(true)}
         className="mt-2 text-xs text-gold underline underline-offset-2"
       >
-        Renommer l&apos;acronyme
+        {t("Renommer l'acronyme")}
       </button>
     );
   }
@@ -71,9 +80,9 @@ export function RenameDesignForm({
     >
       <input type="hidden" name="design" value={design} />
 
-      <p className="mb-2 text-xs uppercase tracking-widest2 text-paper/50">Nouvel acronyme du design</p>
+      <p className="mb-2 text-xs uppercase tracking-widest2 text-paper/50">{t("Nouvel acronyme du design")}</p>
       <div className="flex items-center gap-2">
-        <span className="font-mono text-sm text-paper/60">PK</span>
+        <span className="font-mono text-sm text-paper/60">{t("PK")}</span>
         <input
           name="new_design"
           value={value}
@@ -91,15 +100,14 @@ export function RenameDesignForm({
             {r.from} → {r.to}
           </p>
         ))}
-        {renamed.length > 3 && <p>… et {renamed.length - 3} autre{renamed.length - 3 > 1 ? "s" : ""}</p>}
+        {renamed.length > 3 && <p>{t("… et")} {renamed.length - 3} {renamed.length - 3 > 1 ? t("autres") : t("autre")}</p>}
       </div>
 
       {clash && (
-        <p className="mt-2 text-xs text-danger">Le code {clash.to} existe déjà : choisis un autre acronyme.</p>
+        <p className="mt-2 text-xs text-danger">{t("Le code")} {clash.to} {t("existe déjà : choisis un autre acronyme.")}</p>
       )}
       <p className="mt-2 text-[11px] text-paper/50">
-        {bagsCount} sac{bagsCount > 1 ? "s" : ""} et {ordersCount} commande{ordersCount > 1 ? "s" : ""} utilisent ces
-        codes ; ils sont mis à jour automatiquement. Les photos sont conservées.
+        {bagsCount} {bagsCount > 1 ? t("sacs") : t("sac")} {t("et")} {ordersCount} {ordersCount > 1 ? t("commandes") : t("commande")} {t("utilisent ces codes ; ils sont mis à jour automatiquement. Les photos sont conservées.")}
       </p>
 
       <div className="mt-3 flex gap-2">
@@ -108,7 +116,7 @@ export function RenameDesignForm({
           disabled={!canSubmit}
           className="rounded-sm bg-gold px-4 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {submitting ? "Renommage…" : "Renommer"}
+          {submitting ? t("Renommage…") : t("Renommer")}
         </button>
         <button
           type="button"
@@ -118,7 +126,7 @@ export function RenameDesignForm({
           }}
           className="rounded-sm border border-line px-4 py-2 text-sm text-paper/70 hover:border-gold"
         >
-          Annuler
+          {t("Annuler")}
         </button>
       </div>
     </form>

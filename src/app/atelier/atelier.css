@@ -633,3 +633,31 @@
   background: var(--gold-bright);
   animation: af-pulse 1.6s infinite;
 }
+
+/* ── Choix de la langue (FR / EN / ES) dans le bandeau ── */
+.af-lang {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.af-lang__btn {
+  min-height: 40px;
+  min-width: 46px;
+  padding: 0 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 0;
+  cursor: pointer;
+}
+.af-lang__btn + .af-lang__btn {
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+}
+.af-lang__btn--on {
+  background: var(--gold-bright);
+  color: #fff;
+}

@@ -2,8 +2,10 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
 
 export function LogoutButton() {
+  const t = useT();
   const router = useRouter();
   const supabase = createClient();
 
@@ -16,7 +18,7 @@ export function LogoutButton() {
       }}
       className="text-xs uppercase tracking-widest2 text-white/50 hover:text-goldBright"
     >
-      Deconnexion
+      {t("Deconnexion")}
     </button>
   );
 }

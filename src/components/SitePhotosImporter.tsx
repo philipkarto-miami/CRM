@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { importSitePhoto } from "@/app/(app)/catalogue/actions";
 import { siteThumb } from "@/lib/sitephotos";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 type Photo = { key: string; src: string; side: "front" | "back" };
 type Target = { sku: string; design: string; hasFront: boolean; hasBack: boolean };
@@ -25,6 +26,7 @@ type Status = { state: "wait" | "run" | "ok" | "error"; message?: string };
 // les codes concernes et, si une photo existe deja, combien seraient remplacees.
 // Seules les photos cochees sont importees, une par une (progression visible).
 export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
+  const t = useT();
   const router = useRouter();
 
   const items = useMemo<Item[]>(
@@ -68,11 +70,11 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
       try {
         result = await importSitePhoto({ src: item.photo.src, side: item.side, skus: item.match.targets.map((t) => t.sku) });
       } catch {
-        result = { error: "Échec de l'envoi." };
+        result = { error: t("Échec de l'envoi.") };
       }
       setStatus((prev) => ({
         ...prev,
-        [item.id]: result.ok ? { state: "ok" } : { state: "error", message: result.error ?? "Erreur" },
+        [item.id]: result.ok ? { state: "ok" } : { state: "error", message: result.error ?? t("Erreur") },
       }));
     }
     setRunning(false);
@@ -97,7 +99,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
           onClick={() => setSelected(new Set(items.filter((i) => i.replaces === 0).map((i) => i.id)))}
           className="text-gold underline underline-offset-2 disabled:opacity-40"
         >
-          Cocher les nouvelles ({newCount})
+          {t("Cocher les nouvelles (")}{newCount})
         </button>
         <button
           type="button"
@@ -105,7 +107,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
           onClick={() => setSelected(new Set(items.map((i) => i.id)))}
           className="text-paper/60 underline underline-offset-2 disabled:opacity-40"
         >
-          Tout cocher
+          {t("Tout cocher")}
         </button>
         <button
           type="button"
@@ -113,7 +115,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
           onClick={() => setSelected(new Set())}
           className="text-paper/60 underline underline-offset-2 disabled:opacity-40"
         >
-          Tout décocher
+          {t("Tout décocher")}
         </button>
       </div>
 
@@ -134,7 +136,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
                               key={side}
                               className="flex h-40 w-[7.5rem] items-center justify-center rounded-sm border border-dashed border-line text-[11px] text-paper/35"
                             >
-                              {side === "front" ? "Pas de recto" : "Pas de verso"}
+                              {side === "front" ? t("Pas de recto") : t("Pas de verso")}
                             </div>
                           );
                         }
@@ -160,8 +162,8 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
                               className="absolute left-1.5 top-1.5 h-4 w-4 accent-gold"
                             />
                             <span className="mt-1 block text-[11px] text-paper/60">
-                              {side === "front" ? "Recto" : "Verso"}
-                              {item.replaces > 0 && <span className="text-gold"> · remplace {item.replaces}</span>}
+                              {side === "front" ? t("Recto") : t("Verso")}
+                              {item.replaces > 0 && <span className="text-gold"> {t("· remplace")} {item.replaces}</span>}
                             </span>
                             {st && st.state !== "wait" && (
                               <span
@@ -172,7 +174,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
                                   st.state === "error" && "bg-danger text-white"
                                 )}
                               >
-                                {st.state === "ok" ? "✓ importée" : st.state === "run" ? "envoi…" : "✗ échec"}
+                                {st.state === "ok" ? t("✓ importée") : st.state === "run" ? t("envoi…") : t("✗ échec")}
                               </span>
                             )}
                           </label>
@@ -185,7 +187,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
                         {m.familyLabel} · {m.colorLabel}
                       </p>
                       <p className="mt-1 text-xs text-paper/50">
-                        {m.targets.length} code{m.targets.length > 1 ? "s" : ""} :{" "}
+                        {m.targets.length} {m.targets.length > 1 ? t("codes") : t("code")} :{" "}
                         <span className="font-mono">
                           {m.targets
                             .slice(0, 4)
@@ -198,7 +200,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
                         const st = status[`${m.id}|${side}`];
                         return st?.state === "error" ? (
                           <p key={side} className="mt-1 text-xs text-danger">
-                            {side === "front" ? "Recto" : "Verso"} : {st.message}
+                            {side === "front" ? t("Recto") : t("Verso")} : {st.message}
                           </p>
                         ) : null;
                       })}
@@ -214,12 +216,12 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between border-t border-line bg-bone px-4 py-3.5 md:left-64 md:px-8">
         <p className="text-xs text-paper/55">
           {running
-            ? `Import en cours : ${done + failed} / ${chosen.length}`
+            ? t("Import en cours : {p1} / {length}", { p1: done + failed, length: chosen.length })
             : chosen.length === 0
-              ? "Coche les photos à importer."
-              : `${chosen.length} photo${chosen.length > 1 ? "s" : ""} cochée${chosen.length > 1 ? "s" : ""}${
-                  done > 0 ? ` · ${done} importée${done > 1 ? "s" : ""}` : ""
-                }${failed > 0 ? ` · ${failed} en échec` : ""}`}
+              ? t("Coche les photos à importer.")
+              : t("{count} photo(s) cochée(s)", { count: chosen.length }) +
+                (done > 0 ? " · " + t("{count} importée(s)", { count: done }) : "") +
+                (failed > 0 ? " · " + t("{count} en échec", { count: failed }) : "")}
         </p>
         <button
           type="button"
@@ -227,7 +229,7 @@ export function SitePhotosImporter({ matches }: { matches: ImporterMatch[] }) {
           disabled={running || chosen.length === 0 || chosen.every((i) => status[i.id]?.state === "ok")}
           className="rounded-sm bg-gold px-4 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {running ? "Import…" : failed > 0 ? "Réessayer les échecs" : `Importer ${chosen.length > 0 ? chosen.length : ""} photo${chosen.length > 1 ? "s" : ""}`}
+          {running ? t("Import…") : failed > 0 ? t("Réessayer les échecs") : t("Importer {p1} {p2}", { p1: chosen.length > 0 ? chosen.length : "", p2: chosen.length > 1 ? t("photos") : t("photo") })}
         </button>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { SavedToast } from "@/components/SavedToast";
 import { deriveDesign } from "@/lib/catalogue";
 import type { BagModel, SkuCatalog } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 // Fiche d'un code PK precis : identite du produit uniquement (edition, modele,
 // photos, description). La recette de fabrication est commune a tous les codes
@@ -45,15 +46,15 @@ export default async function SkuCatalogDetailPage({ params }: { params: { sku: 
       <SavedToast />
       <p className="text-xs uppercase tracking-widest2 text-gold">
         <Link href="/catalogue" className="text-paper/45 hover:text-gold">
-          Catalogue
+          {t("Catalogue")}
         </Link>
         <span className="text-paper/45"> / </span>
         <Link
           href={designUrl}
           className="text-paper/45 hover:text-gold"
-          title="Gérer les modèles, couleurs et recettes de ce design"
+          title={t("Gérer les modèles, couleurs et recettes de ce design")}
         >
-          PK{design}
+          {t("PK")}{design}
         </Link>
         <span className="text-paper/45"> / </span>
         {typedEntry.sku}
@@ -62,25 +63,25 @@ export default async function SkuCatalogDetailPage({ params }: { params: { sku: 
         <h2 className="font-serif text-2xl text-paper">{typedEntry.sku}</h2>
         {(bagsInUse ?? 0) > 0 && (
           <Link href={`/bags?q=${typedEntry.sku}`} className="text-xs text-gold underline">
-            utilise par {bagsInUse} sac{(bagsInUse ?? 0) > 1 ? "s" : ""} en cours
+            {t("utilise par")} {bagsInUse} {(bagsInUse ?? 0) > 1 ? t("sacs") : t("sac")} {t("en cours")}
           </Link>
         )}
       </div>
 
       <div className="mt-5 max-w-2xl">
         <div className="card rounded-sm p-5">
-          <h3 className="mb-3.5 font-serif text-[17px] text-paper">Identite produit</h3>
+          <h3 className="mb-3.5 font-serif text-[17px] text-paper">{t("Identite produit")}</h3>
           <div className="grid grid-cols-2 gap-3">
-            <FormRow label="SKU">
+            <FormRow label={t("SKU")}>
               <Input value={typedEntry.sku} disabled />
             </FormRow>
-            <FormRow label="Edition">
-              <Input name="edition" defaultValue={typedEntry.edition ?? ""} placeholder="PK.03" />
+            <FormRow label={t("Edition")}>
+              <Input name="edition" defaultValue={typedEntry.edition ?? ""} placeholder={t("PK.03")} />
             </FormRow>
           </div>
 
           <div className="mt-3.5">
-            <FormRow label="Modele fournisseur transforme">
+            <FormRow label={t("Modele fournisseur transforme")}>
               <Select name="bag_model_id" required defaultValue={typedEntry.bag_model_id ?? ""}>
                 <option value="">—</option>
                 {(models as (BagModel & { brands: { name: string } | null })[] | null)?.map((m) => (
@@ -90,15 +91,15 @@ export default async function SkuCatalogDetailPage({ params }: { params: { sku: 
                 ))}
               </Select>
             </FormRow>
-            <p className="mt-1 text-[11px] text-paper/50">Un SKU = un seul modele / taille</p>
+            <p className="mt-1 text-[11px] text-paper/50">{t("Un SKU = un seul modele / taille")}</p>
           </div>
 
           <div className="mt-3.5">
-            <p className="mb-1.5 text-xs text-paper/55">Photos</p>
+            <p className="mb-1.5 text-xs text-paper/55">{t("Photos")}</p>
             <div className="flex gap-3">
               {[
-                { label: "Recto", url: photoUrl },
-                { label: "Verso", url: photoBackUrl },
+                { label: t("Recto"), url: photoUrl },
+                { label: t("Verso"), url: photoBackUrl },
               ].map((photo) => (
                 <div
                   key={photo.label}
@@ -114,22 +115,21 @@ export default async function SkuCatalogDetailPage({ params }: { params: { sku: 
               ))}
             </div>
             <p className="mt-1.5 text-[11px] text-paper/50">
-              Les photos sont communes à un groupe de modèles (ex : Speedy 35 et 40) dans une couleur. Elles se règlent
-              dans la{" "}
+              {t("Les photos sont communes à un groupe de modèles (ex : Speedy 35 et 40) dans une couleur. Elles se règlent dans la")}{" "}
               <Link href={designUrl} className="text-gold underline underline-offset-2">
-                fiche du design PK{design}
+                {t("fiche du design PK")}{design}
               </Link>
               .
             </p>
           </div>
 
           <div className="mt-3.5">
-            <FormRow label="Description">
+            <FormRow label={t("Description")}>
               <Textarea
                 name="description"
                 rows={3}
                 defaultValue={typedEntry.description ?? ""}
-                placeholder="Visible dans le catalogue…"
+                placeholder={t("Visible dans le catalogue…")}
                 className="min-h-[64px]"
               />
             </FormRow>
@@ -137,25 +137,25 @@ export default async function SkuCatalogDetailPage({ params }: { params: { sku: 
         </div>
 
         <Card className="mt-8">
-          <CardTitle>Supprimer ce code PK</CardTitle>
+          <CardTitle>{t("Supprimer ce code PK")}</CardTitle>
           <p className="mb-4 text-xs text-paper/60">
-            Supprime definitivement ce code du catalogue. Sans effet sur les sacs deja fabriques avec ce SKU.
+            {t("Supprime definitivement ce code du catalogue. Sans effet sur les sacs deja fabriques avec ce SKU.")}
           </p>
           <ConfirmSubmitButton
-            confirmMessage={`Supprimer le code PK "${typedEntry.sku}" du catalogue ? Cette action est definitive.`}
+            confirmMessage={t("Supprimer le code PK \"{sku}\" du catalogue ? Cette action est definitive.", { sku: typedEntry.sku })}
             formAction={deleteWithSku}
           >
-            Supprimer le code PK
+            {t("Supprimer le code PK")}
           </ConfirmSubmitButton>
         </Card>
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-end gap-2.5 border-t border-line bg-bone px-4 py-3.5 md:left-64 md:px-8">
         <Link href="/catalogue" className="rounded-sm border border-line px-4 py-2 text-sm text-paper/70 hover:border-gold">
-          Annuler
+          {t("Annuler")}
         </Link>
         <button type="submit" className="rounded-sm bg-gold px-4 py-2 text-sm text-ink">
-          Enregistrer
+          {t("Enregistrer")}
         </button>
       </div>
     </form>

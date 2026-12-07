@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { availabilityFromValues } from "@/lib/collection";
 import { COMMERCIAL_EDITIONS, isExecutionKey } from "@/lib/execution";
 import type { StagePhase, UserRole } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -25,7 +26,7 @@ export async function createStage(formData: FormData) {
   });
 
   revalidatePath("/settings/stages");
-  redirect(`/settings/stages?saved=${encodeURIComponent("Etape creee")}`);
+  redirect(`/settings/stages?saved=${encodeURIComponent(t("Etape creee"))}`);
 }
 
 export async function toggleStageActive(stageId: string, isActive: boolean) {
@@ -42,7 +43,7 @@ export async function updateStageTarget(stageId: string, minutes: number | null)
   if (error) {
     return {
       error: /target_minutes/.test(error.message)
-        ? "La migration 0034_chrono_atelier.sql n'est pas encore appliquee dans Supabase."
+        ? t("La migration 0034_chrono_atelier.sql n'est pas encore appliquee dans Supabase.")
         : error.message,
     };
   }
@@ -83,22 +84,22 @@ export async function saveCollectionDesign(formData: FormData): Promise<void> {
   const name = (str(formData, "name") ?? "").trim().slice(0, 80);
   const edition = str(formData, "edition") ?? "";
   const executionRaw = str(formData, "execution") ?? "";
-  if (!name) fail("Le nom du design est obligatoire.");
-  if (!(COMMERCIAL_EDITIONS as readonly string[]).includes(edition)) fail("Choisis une edition.");
+  if (!name) fail(t("Le nom du design est obligatoire."));
+  if (!(COMMERCIAL_EDITIONS as readonly string[]).includes(edition)) fail(t("Choisis une edition."));
   const execution = isExecutionKey(executionRaw) ? executionRaw : null;
   const availability = availabilityFromValues(formData.getAll("avail").map(String));
-  if (Object.keys(availability).length === 0) fail("Coche au moins un modele (ex : Speedy 30).");
+  if (Object.keys(availability).length === 0) fail(t("Coche au moins un modele (ex : Speedy 30)."));
 
   let oldName: string | null = null;
   if (id) {
     const { data: current, error } = await supabase.from("collection_designs").select("name").eq("id", id).maybeSingle();
-    if (error) fail(error.message.includes("collection_designs") ? MIGRATION_0036_MESSAGE : error.message);
+    if (error) fail(error.message.includes("collection_designs") ? t(MIGRATION_0036_MESSAGE) : error.message);
     oldName = (current?.name as string | undefined) ?? null;
   }
 
   if (id) {
     const { error } = await supabase.from("collection_designs").update({ name, edition, execution, availability }).eq("id", id);
-    if (error) fail(error.code === "23505" ? `Le design « ${name} » existe deja.` : error.message);
+    if (error) fail(error.code === "23505" ? t("Le design « {name} » existe deja.", { name }) : error.message);
   } else {
     const { data: last } = await supabase
       .from("collection_designs")
@@ -112,9 +113,9 @@ export async function saveCollectionDesign(formData: FormData): Promise<void> {
     if (error) {
       fail(
         error.code === "23505"
-          ? `Le design « ${name} » existe deja.`
+          ? t("Le design « {name} » existe deja.", { name })
           : /collection_designs/.test(error.message) && /exist/.test(error.message)
-            ? MIGRATION_0036_MESSAGE
+            ? t(MIGRATION_0036_MESSAGE)
             : error.message
       );
     }
@@ -127,7 +128,7 @@ export async function saveCollectionDesign(formData: FormData): Promise<void> {
 
   revalidatePath(COLLECTION_URL);
   revalidatePath("/catalogue");
-  redirect(`${COLLECTION_URL}?saved=${encodeURIComponent(id ? "Design enregistre" : "Design ajoute")}`);
+  redirect(`${COLLECTION_URL}?saved=${encodeURIComponent(id ? t("Design enregistre") : t("Design ajoute"))}`);
 }
 
 // Retire un design de la matrice. Les codes gardent leur nom (simple etiquette).
@@ -137,5 +138,5 @@ export async function deleteCollectionDesign(formData: FormData): Promise<void> 
   const id = str(formData, "id");
   if (id) await createClient().from("collection_designs").delete().eq("id", id);
   revalidatePath(COLLECTION_URL);
-  redirect(`${COLLECTION_URL}?saved=${encodeURIComponent("Design retire de la matrice")}`);
+  redirect(`${COLLECTION_URL}?saved=${encodeURIComponent(t("Design retire de la matrice"))}`);
 }

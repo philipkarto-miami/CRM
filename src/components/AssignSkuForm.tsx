@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { assignSku } from "@/app/(app)/bags/actions";
 import { Input } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { useT } from "@/lib/i18n/client";
 
 export function AssignSkuForm({
   bagId,
@@ -22,6 +23,7 @@ export function AssignSkuForm({
   // Codes compatibles avec ce sac uniquement.
   skuOptions: { sku: string; edition: string | null }[];
 }) {
+  const t = useT();
   const [value, setValue] = useState(currentSku ?? "");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export function AssignSkuForm({
               setValue(e.target.value);
               setSuccess(null);
             }}
-            placeholder="PKPOP35 ou un design (PKS)"
+            placeholder={t("PKPOP35 ou un design (PKS)")}
           />
           <datalist id="sku-catalog-options">
             {skuOptions.map((o) => (
@@ -68,26 +70,25 @@ export function AssignSkuForm({
           </datalist>
         </div>
         <Button type="submit" disabled={isPending || !value.trim()}>
-          {isPending ? "Attribution…" : "Attribuer"}
+          {isPending ? t("Attribution…") : t("Attribuer")}
         </Button>
       </div>
 
       <p className="text-xs text-paper/45">
-        Seuls les codes de {bagLabel} sont proposés. Tu peux aussi saisir un design (ex : PKS) : le code à la bonne
-        taille est choisi automatiquement.
+        {t("Seuls les codes de")} {bagLabel} {t("sont proposés. Tu peux aussi saisir un design (ex : PKS) : le code à la bonne taille est choisi automatiquement.")}
       </p>
 
       {currentSku && (
         <p className="text-xs text-paper/40">
-          SKU actuel : <span className="text-paper/70">{currentSku}</span>
+          {t("SKU actuel :")} <span className="text-paper/70">{currentSku}</span>
           {currentEdition && ` (${currentEdition})`}
         </p>
       )}
       {warning && <p className="text-sm text-amber-500">⚠ {warning}</p>}
-      {error && <p className="text-sm text-red-400">Erreur : {error}</p>}
+      {error && <p className="text-sm text-red-400">{t("Erreur :")} {error}</p>}
       {success && (
         <p className="text-sm text-emerald-400">
-          SKU {success} attribué — la liste des étapes de fabrication a été mise à jour.
+          {t("SKU")} {success} {t("attribué — la liste des étapes de fabrication a été mise à jour.")}
         </p>
       )}
     </form>

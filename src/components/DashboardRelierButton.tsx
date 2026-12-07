@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { linkOrderToBag } from "@/app/(app)/orders/actions";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 export function DashboardRelierButton({
   orderId,
@@ -13,6 +14,7 @@ export function DashboardRelierButton({
   bagId: string;
   serialNumber: string;
 }) {
+  const t = useT();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ export function DashboardRelierButton({
           isPending && "opacity-50"
         )}
       >
-        {isPending ? "…" : `Relier ${serialNumber}`}
+        {isPending ? "…" : t("Relier {serialNumber}", { serialNumber })}
       </button>
       {error && <p className="mt-1 max-w-[180px] text-[11px] text-danger">{error}</p>}
     </div>

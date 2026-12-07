@@ -6,6 +6,7 @@ import { DashboardRelierButton } from "@/components/DashboardRelierButton";
 import { PHASE_LABELS, PHASE_ORDER } from "@/lib/constants";
 import { formatDate, cn } from "@/lib/utils";
 import type { Bag, BagStageProgress, Order, ProductionStage } from "@/types/database";
+import { getIntlTag, t } from "@/lib/i18n/server";
 
 type OrderRow = Order & {
   customers: { full_name: string } | null;
@@ -144,17 +145,16 @@ export default async function DashboardPage() {
         key: `match-${order.id}`,
         text: (
           <>
-            La commande <span className="text-gold">{customerLabel(order) ?? "?"} — {desiredLabel}</span> attend
-            un sac
+            {t("La commande")} <span className="text-gold">{customerLabel(order) ?? "?"} — {desiredLabel}</span> {t("attend un sac")}
           </>
         ),
-        sub: `${matchingBags.length} sac${matchingBags.length > 1 ? "s" : ""} libre${matchingBags.length > 1 ? "s" : ""} compatible${matchingBags.length > 1 ? "s" : ""}`,
+        sub: t("{length} {p2} {p3} {p4}", { length: matchingBags.length, p2: matchingBags.length > 1 ? t("sacs") : t("sac"), p3: matchingBags.length > 1 ? t("libres") : t("libre"), p4: matchingBags.length > 1 ? t("compatibles") : t("compatible") }),
         action:
           matchingBags.length === 1 ? (
             <DashboardRelierButton orderId={order.id} bagId={matchingBags[0].id} serialNumber={matchingBags[0].serial_number} />
           ) : (
             <Link href="/orders" className="shrink-0 whitespace-nowrap rounded-sm border border-line px-3 py-1.5 text-[11px] text-paper/65 hover:border-gold hover:text-gold">
-              Voir les sacs disponibles
+              {t("Voir les sacs disponibles")}
             </Link>
           ),
       };
@@ -169,14 +169,14 @@ export default async function DashboardPage() {
         key: `blocked-${b.id}`,
         text: (
           <>
-            <span className="text-gold">{b.bags?.serial_number}</span> bloque sur « {b.production_stages?.name ?? "?"} »
-            {since !== null && ` depuis ${since} jour${since > 1 ? "s" : ""}`}
+            <span className="text-gold">{b.bags?.serial_number}</span> {t("bloque sur «")} {t(b.production_stages?.name ?? "?")} »
+            {since !== null && (" " + t("depuis {since} {p2}", { since, p2: since > 1 ? t("jours") : t("jour") }))}
           </>
         ),
-        sub: b.subcontract_note ? `Sous-traite — ${b.subcontract_note}` : "Relancer l'atelier",
+        sub: b.subcontract_note ? t("Sous-traite — {subcontract_note}", { subcontract_note: b.subcontract_note }) : t("Relancer l'atelier"),
         action: (
           <Link href={bagHref(b.bags?.id ?? "", phaseByBagId.get(b.bags?.id ?? ""), profile?.role)} className="shrink-0 whitespace-nowrap rounded-sm border border-line px-3 py-1.5 text-[11px] text-paper/65 hover:border-gold hover:text-gold">
-            Voir le sac
+            {t("Voir le sac")}
           </Link>
         ),
       };
@@ -191,14 +191,14 @@ export default async function DashboardPage() {
         key: `late-${bag.id}`,
         text: (
           <>
-            <span className="text-gold">{bag.serial_number}</span> en retard de {days} jour{days > 1 ? "s" : ""} — phase{" "}
-            {PHASE_LABELS[bag.current_phase]}
+            <span className="text-gold">{bag.serial_number}</span> {t("en retard de")} {days} {days > 1 ? t("jours") : t("jour")} {t("— phase")}{" "}
+            {t(PHASE_LABELS[bag.current_phase])}
           </>
         ),
-        sub: `Livraison prevue le ${formatDate(bag.delivery_date)}${linkedOrder && customerLabel(linkedOrder) ? `, commande ${customerLabel(linkedOrder)}` : ""}`,
+        sub: t("Livraison prevue le {p1}{p2}", { p1: formatDate(bag.delivery_date, getIntlTag()), p2: linkedOrder && customerLabel(linkedOrder) ? t(", commande {customer}", { customer: customerLabel(linkedOrder) }) : "" }),
         action: (
           <Link href={bagHref(bag.id, bag.current_phase, profile?.role)} className="shrink-0 whitespace-nowrap rounded-sm border border-line px-3 py-1.5 text-[11px] text-paper/65 hover:border-gold hover:text-gold">
-            Voir le sac
+            {t("Voir le sac")}
           </Link>
         ),
       };
@@ -208,7 +208,7 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Vue d'ensemble" title="Tableau de bord" />
+      <PageHeader eyebrow={t("Vue d'ensemble")} title={t("Tableau de bord")} />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
@@ -219,14 +219,14 @@ export default async function DashboardPage() {
           )}
         >
           <p className={cn("text-[10px] uppercase tracking-widest2", pendingOrders.length > 0 ? "text-danger" : "text-gold")}>
-            Commandes sans sac
+            {t("Commandes sans sac")}
           </p>
           <p className={cn("font-serif text-3xl", pendingOrders.length > 0 ? "text-danger" : "text-paper")}>
             {pendingOrders.length}
           </p>
           {pendingOrders.length > 0 && (
             <p className="mt-1.5 text-[11px] text-danger">
-              dont {pendingWithMatch} avec un sac compatible en stock →
+              {t("dont")} {pendingWithMatch} {t("avec un sac compatible en stock →")}
             </p>
           )}
         </Link>
@@ -239,29 +239,29 @@ export default async function DashboardPage() {
           )}
         >
           <p className={cn("text-[10px] uppercase tracking-widest2", blockedBagIds.size > 0 ? "text-danger" : "text-gold")}>
-            Etapes bloquees
+            {t("Etapes bloquees")}
           </p>
           <p className={cn("font-serif text-3xl", blockedBagIds.size > 0 ? "text-danger" : "text-paper")}>
             {blockedBagIds.size}
           </p>
-          {subcontractPending > 0 && <p className="mt-1.5 text-[11px] text-danger">{subcontractPending} sous-traitance en attente →</p>}
+          {subcontractPending > 0 && <p className="mt-1.5 text-[11px] text-danger">{subcontractPending} {t("sous-traitance en attente →")}</p>}
         </Link>
 
         <Link href="/bags?late=1" className="block rounded-sm border border-line bg-white p-4">
-          <p className="text-[10px] uppercase tracking-widest2 text-gold">Livraisons en retard</p>
+          <p className="text-[10px] uppercase tracking-widest2 text-gold">{t("Livraisons en retard")}</p>
           <p className="font-serif text-3xl text-paper">{lateBags.length}</p>
-          <p className="mt-1.5 text-[11px] text-gold">Voir les retards →</p>
+          <p className="mt-1.5 text-[11px] text-gold">{t("Voir les retards →")}</p>
         </Link>
 
         <Link href="/production#phase-shipping" className="block rounded-sm border border-line bg-white p-4">
-          <p className="text-[10px] uppercase tracking-widest2 text-gold">Prets a expedier</p>
+          <p className="text-[10px] uppercase tracking-widest2 text-gold">{t("Prets a expedier")}</p>
           <p className="font-serif text-3xl text-paper">{readyToShip.length}</p>
-          <p className="mt-1.5 text-[11px] text-gold">Preparer les envois →</p>
+          <p className="mt-1.5 text-[11px] text-gold">{t("Preparer les envois →")}</p>
         </Link>
       </div>
 
       <div className="mb-6">
-        <p className="eyebrow mb-2.5">A traiter en priorite</p>
+        <p className="eyebrow mb-2.5">{t("A traiter en priorite")}</p>
         <div className="card divide-y divide-line/60 rounded-sm">
           {priorityRows.map((row) => (
             <div key={row.key} className="flex items-center gap-3 px-4 py-3.5">
@@ -274,7 +274,7 @@ export default async function DashboardPage() {
             </div>
           ))}
           {priorityRows.length === 0 && (
-            <p className="px-4 py-8 text-center text-sm text-paper/50">Rien a signaler pour le moment.</p>
+            <p className="px-4 py-8 text-center text-sm text-paper/50">{t("Rien a signaler pour le moment.")}</p>
           )}
         </div>
       </div>
@@ -284,9 +284,9 @@ export default async function DashboardPage() {
           le kanban de l'Atelier a cette phase. */}
       <div className="rounded-[26px] border border-line bg-white px-5 py-6 shadow-[0_2px_18px_rgba(34,31,25,0.06)] sm:px-8">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-serif text-[22px] text-paper">Etat de l&apos;atelier</h2>
+          <h2 className="font-serif text-[22px] text-paper">{t("Etat de l'atelier")}</h2>
           <span className="rounded-full bg-[#f3efe2] px-3.5 py-1.5 text-[10px] uppercase tracking-widest2 text-paper/55">
-            {atelierTotal} sac{atelierTotal > 1 ? "s" : ""} en cours
+            {atelierTotal} {atelierTotal > 1 ? t("sacs") : t("sac")} {t("en cours")}
           </span>
         </div>
 
@@ -298,7 +298,7 @@ export default async function DashboardPage() {
               className="group grid grid-cols-[96px_1fr_40px] items-center gap-x-3 rounded-2xl px-2 py-2 transition-colors hover:bg-[#faf8f1] sm:grid-cols-[170px_1fr_56px] sm:gap-x-5 sm:px-3"
             >
               <span className="text-[11px] font-medium uppercase tracking-widest2 text-paper/55 group-hover:text-gold">
-                {PHASE_LABELS[row.phase]}
+                {t(PHASE_LABELS[row.phase])}
               </span>
 
               <span className="flex flex-col items-center gap-1.5">
@@ -317,11 +317,11 @@ export default async function DashboardPage() {
                 </span>
                 {(row.late > 0 || row.blocked > 0) && (
                   <span className="text-[11.5px] leading-none">
-                    {row.late > 0 && <span className="text-danger">↓ {row.late} en retard</span>}
+                    {row.late > 0 && <span className="text-danger">↓ {row.late} {t("en retard")}</span>}
                     {row.late > 0 && row.blocked > 0 && <span className="text-paper/35"> · </span>}
                     {row.blocked > 0 && (
                       <span className="text-amber-600">
-                        {row.blocked} bloque{row.blocked > 1 ? "s" : ""}
+                        {row.blocked} {row.blocked > 1 ? t("bloques") : t("bloque")}
                       </span>
                     )}
                   </span>
@@ -343,20 +343,20 @@ export default async function DashboardPage() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-2 pt-4 text-[13px] text-paper/55 sm:px-3">
           <span>
             {lateBags.length > 0 ? (
-              <span className="text-danger">{lateBags.length} en retard de livraison</span>
+              <span className="text-danger">{lateBags.length} {t("en retard de livraison")}</span>
             ) : (
-              "Aucun retard de livraison"
+              t("Aucun retard de livraison")
             )}
             {blockedBagIds.size > 0 && (
               <>
                 {" · "}
-                <span className="text-amber-600">{blockedBagIds.size} avec une etape bloquee</span>
+                <span className="text-amber-600">{blockedBagIds.size} {t("avec une etape bloquee")}</span>
               </>
             )}
           </span>
           {delaisMoyens !== null && (
             <span>
-              Delai moyen commande → expedition <strong className="ml-1 text-[15px] text-paper">{delaisMoyens} j</strong>
+              {t("Delai moyen commande → expedition")} <strong className="ml-1 text-[15px] text-paper">{delaisMoyens} {t("j")}</strong>
             </span>
           )}
         </div>

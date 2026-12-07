@@ -18,6 +18,7 @@ import { fetchAllRows } from "@/lib/catalogue";
 import { describeBag, skuFitsBag, type FitBag, type FitModel } from "@/lib/sku";
 import { cn } from "@/lib/utils";
 import type { Bag, BagPhoto, BagStageProgress, ProductionStage, SkuCatalog, StagePhase, Supplier } from "@/types/database";
+import { getIntlTag, t } from "@/lib/i18n/server";
 
 type Progress = BagStageProgress & { production_stages: ProductionStage };
 
@@ -42,7 +43,7 @@ function daysBetween(fromISO: string, toISO: string) {
 }
 
 function formatDayMonth(value: string) {
-  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(value));
+  return new Intl.DateTimeFormat(getIntlTag(), { day: "numeric", month: "long" }).format(new Date(value));
 }
 
 export default async function BagDetailPage({
@@ -102,19 +103,19 @@ export default async function BagDetailPage({
   );
   const fitBag: FitBag = { modelId: typedBag.model_id, modelLabel: typedBag.model_label, size: typedBag.size };
   const skuOptions = catalogCodes.rows
-    .filter((c) => skuFitsBag(fitBag, { sku: c.sku, bagModelId: c.bag_model_id }, fitModels).ok)
+    .filter((c) => skuFitsBag(fitBag, { sku: c.sku, bagModelId: c.bag_model_id }, fitModels, t).ok)
     .map((c) => ({ sku: c.sku, edition: c.edition }));
-  const bagLabel = describeBag(fitBag, fitModels).label;
+  const bagLabel = describeBag(fitBag, fitModels, t).label;
 
   // Le code deja pose sur le sac est-il compatible ? (heritage : un sac a pu
   // recevoir un code d'une autre taille avant cette regle.)
   const currentEntry = typedBag.sku ? catalogCodes.rows.find((c) => c.sku === typedBag.sku) : undefined;
   const currentFit = currentEntry
-    ? skuFitsBag(fitBag, { sku: currentEntry.sku, bagModelId: currentEntry.bag_model_id }, fitModels)
+    ? skuFitsBag(fitBag, { sku: currentEntry.sku, bagModelId: currentEntry.bag_model_id }, fitModels, t)
     : null;
   const currentSkuWarning =
     currentFit && !currentFit.ok
-      ? `Ce code correspond a ${currentFit.entryLabel}, mais ce sac est un ${currentFit.bagLabel}. Attribue le bon code.`
+      ? t("Ce code correspond a {entryLabel}, mais ce sac est un {bagLabel}. Attribue le bon code.", { entryLabel: currentFit.entryLabel, bagLabel: currentFit.bagLabel })
       : null;
 
   // Photo(s) du modele PK (catalogue) attribue a ce sac : sert de reference
@@ -146,7 +147,7 @@ export default async function BagDetailPage({
   const deleteBagWithId = deleteBag.bind(null, typedBag.id);
   const isInfosView = searchParams?.view === "infos";
   const backHref = searchParams?.from === "production" ? "/production" : "/bags";
-  const backLabel = searchParams?.from === "production" ? "← Atelier" : "← Stock";
+  const backLabel = searchParams?.from === "production" ? t("← Atelier") : t("← Stock");
 
   const photos = await Promise.all(
     ((photoRows as BagPhoto[] | null) ?? []).map(async (photo) => {
@@ -165,13 +166,13 @@ export default async function BagDetailPage({
     if (diff < 0) {
       deliveryText = (
         <span className="text-danger">
-          {formatDayMonth(typedBag.delivery_date)} · en retard de {Math.abs(diff)} jour{Math.abs(diff) > 1 ? "s" : ""}
+          {formatDayMonth(typedBag.delivery_date)} {t("· en retard de")} {Math.abs(diff)} {Math.abs(diff) > 1 ? t("jours") : t("jour")}
         </span>
       );
     } else {
       deliveryText = (
         <>
-          {formatDayMonth(typedBag.delivery_date)} <span className="text-goldBright">· dans {diff} jour{diff > 1 ? "s" : ""}</span>
+          {formatDayMonth(typedBag.delivery_date)} <span className="text-goldBright">{t("· dans")} {diff} {diff > 1 ? t("jours") : t("jour")}</span>
         </>
       );
     }
@@ -204,7 +205,7 @@ export default async function BagDetailPage({
         </div>
         {deliveryText && (
           <div className="md:text-right">
-            <p className="text-[10px] uppercase tracking-widest2 text-white/40">Expedition prevue</p>
+            <p className="text-[10px] uppercase tracking-widest2 text-white/40">{t("Expedition prevue")}</p>
             <p className="mt-0.5 text-sm text-white">{deliveryText}</p>
           </div>
         )}
@@ -212,21 +213,21 @@ export default async function BagDetailPage({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="rounded-full border border-gold px-2.5 py-0.5 text-[10px] uppercase tracking-wide text-goldBright">
-          {PHASE_LABELS[typedBag.current_phase]}
+          {t(PHASE_LABELS[typedBag.current_phase])}
         </span>
         <span className="rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] uppercase tracking-wide text-white/60">
-          {typedBag.sku ?? "SKU non attribue"}
+          {typedBag.sku ?? t("SKU non attribue")}
         </span>
         <span className="ml-auto text-xs text-white/45">
           {isInfosView ? (
             <Link href={`/bags/${typedBag.id}`} className="text-white/70 underline">
-              ← Vue atelier
+              {t("← Vue atelier")}
             </Link>
           ) : (
             <>
-              Vue atelier ·{" "}
+              {t("Vue atelier ·")}{" "}
               <Link href={`/bags/${typedBag.id}?view=infos`} className="text-white/70 underline">
-                Informations completes
+                {t("Informations completes")}
               </Link>
             </>
           )}
@@ -246,7 +247,7 @@ export default async function BagDetailPage({
           <div className="mt-1.5 flex text-[9px] uppercase tracking-wide">
             {PHASE_GROUPS.map((g, i) => (
               <span key={g.label} className={cn("flex-1 text-center", i === currentGroupIndex ? "text-goldBright" : "text-white/35")}>
-                {g.label}
+                {t(g.label)}
               </span>
             ))}
           </div>
@@ -261,25 +262,25 @@ export default async function BagDetailPage({
         <SavedToast />
         {header}
 
-        {searchParams?.error && <p className="mb-4 text-sm text-danger">Erreur : {searchParams.error}</p>}
+        {searchParams?.error && <p className="mb-4 text-sm text-danger">{t("Erreur :")} {searchParams.error}</p>}
 
         <Card>
-          <CardTitle>Informations du sac</CardTitle>
+          <CardTitle>{t("Informations du sac")}</CardTitle>
           <form action={updateBagWithId} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="N° de série (auto-généré)">
+              <FormRow label={t("N° de série (auto-généré)")}>
                 <Input value={typedBag.serial_number} disabled />
               </FormRow>
-              <FormRow label="SKU PK (voir carte « Attribution du SKU » ci-dessous)">
-                <Input value={typedBag.sku ?? "Non attribué"} disabled />
+              <FormRow label={t("SKU PK (voir carte « Attribution du SKU » ci-dessous)")}>
+                <Input value={typedBag.sku ?? t("Non attribué")} disabled />
               </FormRow>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="Libelle du modele">
+              <FormRow label={t("Libelle du modele")}>
                 <Input name="model_label" defaultValue={typedBag.model_label} required />
               </FormRow>
-              <FormRow label="Taille">
+              <FormRow label={t("Taille")}>
                 <Input name="size" defaultValue={typedBag.size ?? ""} />
               </FormRow>
             </div>
@@ -287,20 +288,20 @@ export default async function BagDetailPage({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="flex items-center gap-2 text-sm text-paper/70">
                 <input type="checkbox" name="size_verified" defaultChecked={typedBag.size_verified} className="accent-gold" />
-                Taille verifiee (OK)
+                {t("Taille verifiee (OK)")}
               </label>
               <label className="flex items-center gap-2 text-sm text-paper/70">
                 <input type="checkbox" name="canvas_verified" defaultChecked={typedBag.canvas_verified} className="accent-gold" />
-                Toile verifiee (OK)
+                {t("Toile verifiee (OK)")}
               </label>
             </div>
 
-            <FormRow label="Notes toile">
+            <FormRow label={t("Notes toile")}>
               <Input name="canvas_notes" defaultValue={typedBag.canvas_notes ?? ""} />
             </FormRow>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="Fournisseur">
+              <FormRow label={t("Fournisseur")}>
                 <Select name="supplier_id" defaultValue={typedBag.supplier_id ?? ""}>
                   <option value="">—</option>
                   {(suppliers as Supplier[] | null)?.map((s) => (
@@ -310,21 +311,21 @@ export default async function BagDetailPage({
                   ))}
                 </Select>
               </FormRow>
-              <FormRow label="SKU Fournisseur">
+              <FormRow label={t("SKU Fournisseur")}>
                 <Input name="auth_number_supplier" defaultValue={typedBag.auth_number_supplier ?? ""} />
               </FormRow>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="Date d'achat">
+              <FormRow label={t("Date d'achat")}>
                 <Input type="date" name="purchase_date" defaultValue={typedBag.purchase_date ?? ""} />
               </FormRow>
-              <FormRow label="Date de reception">
+              <FormRow label={t("Date de reception")}>
                 <Input type="date" name="received_date" defaultValue={typedBag.received_date ?? ""} />
               </FormRow>
             </div>
 
-            <FormRow label="Annee de fabrication d'origine (LV / Hermes) — optionnel">
+            <FormRow label={t("Annee de fabrication d'origine (LV / Hermes) — optionnel")}>
               <Input
                 type="number"
                 name="factory_year"
@@ -332,47 +333,44 @@ export default async function BagDetailPage({
                 min={1800}
                 max={2100}
                 step={1}
-                placeholder="ex : 2019"
+                placeholder={t("ex : 2019")}
                 className="sm:w-48"
                 defaultValue={typedBag.factory_year ?? ""}
               />
               <p className="mt-1 text-xs text-paper/40">
-                Annee initiale de fabrication du sac par la maison (Louis Vuitton ou Hermes) — pas la date
-                de reception, ni la fabrication en atelier.
+                {t("Annee initiale de fabrication du sac par la maison (Louis Vuitton ou Hermes) — pas la date de reception, ni la fabrication en atelier.")}
               </p>
             </FormRow>
 
-            <FormRow label="Lien Drive (photos)">
+            <FormRow label={t("Lien Drive (photos)")}>
               <Input name="photos_link" defaultValue={typedBag.photos_link ?? ""} />
             </FormRow>
 
-            <FormRow label="Phase actuelle (automatique)">
-              <Input value={PHASE_LABELS[typedBag.current_phase]} disabled />
+            <FormRow label={t("Phase actuelle (automatique)")}>
+              <Input value={t(PHASE_LABELS[typedBag.current_phase])} disabled />
             </FormRow>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="N° de facture fournisseur">
+              <FormRow label={t("N° de facture fournisseur")}>
                 <Input name="invoice_number" defaultValue={typedBag.invoice_number ?? ""} />
               </FormRow>
-              <FormRow label="Date d'expedition prevue (commande)">
+              <FormRow label={t("Date d'expedition prevue (commande)")}>
                 <Input type="date" value={typedBag.delivery_date ?? ""} disabled />
               </FormRow>
             </div>
 
-            <FormRow label="Notes">
+            <FormRow label={t("Notes")}>
               <Textarea name="notes" rows={3} defaultValue={typedBag.notes ?? ""} />
             </FormRow>
 
-            <Button type="submit">Enregistrer</Button>
+            <Button type="submit">{t("Enregistrer")}</Button>
           </form>
         </Card>
 
         <Card className="mt-8">
-          <CardTitle>Attribution du SKU</CardTitle>
+          <CardTitle>{t("Attribution du SKU")}</CardTitle>
           <p className="mb-4 text-xs text-paper/60">
-            Le SKU définit la transformation à réaliser sur ce sac : il détermine
-            automatiquement, depuis le catalogue, quelles étapes de fabrication
-            s&apos;appliquent (et dans quel ordre) dans le suivi de fabrication.
+            {t("Le SKU définit la transformation à réaliser sur ce sac : il détermine automatiquement, depuis le catalogue, quelles étapes de fabrication s'appliquent (et dans quel ordre) dans le suivi de fabrication.")}
           </p>
           <AssignSkuForm
             bagId={typedBag.id}
@@ -385,15 +383,15 @@ export default async function BagDetailPage({
         </Card>
 
         <Card className="mt-8">
-          <CardTitle>Supprimer ce sac</CardTitle>
+          <CardTitle>{t("Supprimer ce sac")}</CardTitle>
           <p className="mb-4 text-xs text-paper/60">
-            Supprime définitivement la fiche, son historique de fabrication et ses photos.
+            {t("Supprime définitivement la fiche, son historique de fabrication et ses photos.")}
           </p>
           <form action={deleteBagWithId}>
             <ConfirmSubmitButton
-              confirmMessage={`Supprimer le sac ${typedBag.serial_number} ? Son historique de fabrication et ses photos seront perdus definitivement.`}
+              confirmMessage={t("Supprimer le sac {serial_number} ? Son historique de fabrication et ses photos seront perdus definitivement.", { serial_number: typedBag.serial_number })}
             >
-              Supprimer le sac
+              {t("Supprimer le sac")}
             </ConfirmSubmitButton>
           </form>
         </Card>
@@ -407,21 +405,21 @@ export default async function BagDetailPage({
       <SavedToast />
       {header}
 
-      {searchParams?.error && <p className="mb-4 text-sm text-danger">Erreur : {searchParams.error}</p>}
+      {searchParams?.error && <p className="mb-4 text-sm text-danger">{t("Erreur :")} {searchParams.error}</p>}
 
       <div className="md:grid md:grid-cols-[1.6fr_1fr] md:gap-6">
         <div>
           <div className="mb-2.5 flex items-center justify-between">
-            <p className="eyebrow">En cours — {PHASE_LABELS[typedBag.current_phase]}</p>
+            <p className="eyebrow">{t("En cours —")} {t(PHASE_LABELS[typedBag.current_phase])}</p>
             <p className="text-xs text-paper/60">
-              {doneInCurrent}/{currentPhaseProgress.length} terminee{currentPhaseProgress.length > 1 ? "s" : ""}
+              {doneInCurrent}/{currentPhaseProgress.length} {currentPhaseProgress.length > 1 ? t("terminees") : t("terminee")}
             </p>
           </div>
           {currentPhaseProgress.length > 0 ? (
             <StageChecklist bagId={typedBag.id} progress={currentPhaseProgress} />
           ) : (
             <p className="card rounded-sm px-4 py-6 text-center text-sm text-paper/50">
-              Aucune etape pour cette phase.
+              {t("Aucune etape pour cette phase.")}
             </p>
           )}
 
@@ -440,16 +438,16 @@ export default async function BagDetailPage({
 
           {futurePhases.length > 0 && (
             <div className="mt-6">
-              <p className="mb-2.5 text-xs uppercase tracking-widest2 text-paper/40">Ensuite</p>
+              <p className="mb-2.5 text-xs uppercase tracking-widest2 text-paper/40">{t("Ensuite")}</p>
               <div className="card divide-y divide-line/60 rounded-sm">
                 {futurePhases.map((phase) => {
                   const count = typedProgress.filter((p) => p.production_stages.phase === phase).length;
                   return (
                     <div key={phase} className="flex items-center justify-between px-4 py-3">
                       <span className="text-sm text-paper/60">
-                        {PHASE_LABELS[phase]} — {count} etape{count > 1 ? "s" : ""}
+                        {t(PHASE_LABELS[phase])} — {count} {count > 1 ? t("etapes") : t("etape")}
                       </span>
-                      <span className="text-[11px] uppercase tracking-wide text-paper/35">verrouillee</span>
+                      <span className="text-[11px] uppercase tracking-wide text-paper/35">{t("verrouillee")}</span>
                     </div>
                   );
                 })}
@@ -459,24 +457,24 @@ export default async function BagDetailPage({
         </div>
 
         <div className="mt-6 md:mt-0">
-          <p className="eyebrow mb-2.5">Modele a realiser</p>
+          <p className="eyebrow mb-2.5">{t("Modele a realiser")}</p>
           {typedBag.sku && (skuPhotoFrontUrl || skuPhotoBackUrl) ? (
             <div className="card rounded-sm p-3">
               <div className="flex gap-2.5">
                 <div className="aspect-square w-1/2 overflow-hidden rounded-sm bg-black/[0.03]">
                   {skuPhotoFrontUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={skuPhotoFrontUrl} alt="Recto du modele" className="h-full w-full object-cover" />
+                    <img src={skuPhotoFrontUrl} alt={t("Recto du modele")} className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[11px] text-paper/30">Pas de recto</div>
+                    <div className="flex h-full items-center justify-center text-[11px] text-paper/30">{t("Pas de recto")}</div>
                   )}
                 </div>
                 <div className="aspect-square w-1/2 overflow-hidden rounded-sm bg-black/[0.03]">
                   {skuPhotoBackUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={skuPhotoBackUrl} alt="Verso du modele" className="h-full w-full object-cover" />
+                    <img src={skuPhotoBackUrl} alt={t("Verso du modele")} className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[11px] text-paper/30">Pas de verso</div>
+                    <div className="flex h-full items-center justify-center text-[11px] text-paper/30">{t("Pas de verso")}</div>
                   )}
                 </div>
               </div>
@@ -485,56 +483,56 @@ export default async function BagDetailPage({
                 {skuEdition && ` — ${skuEdition}`}
               </p>
               <Link href={`/catalogue/${typedBag.sku}`} className="text-xs text-paper/40 underline">
-                Voir la fiche catalogue →
+                {t("Voir la fiche catalogue →")}
               </Link>
             </div>
           ) : typedBag.sku ? (
             <div className="card rounded-sm px-4 py-5 text-center text-xs text-paper/45">
-              Aucune photo pour le SKU {typedBag.sku} —{" "}
+              {t("Aucune photo pour le SKU")} {typedBag.sku} —{" "}
               <Link href={`/catalogue/${typedBag.sku}`} className="text-gold underline">
-                ajoute-la au catalogue
+                {t("ajoute-la au catalogue")}
               </Link>
               .
             </div>
           ) : (
             <div className="card rounded-sm px-4 py-5 text-center text-xs text-paper/45">
-              SKU non attribue — pas encore de photo de reference.{" "}
+              {t("SKU non attribue — pas encore de photo de reference.")}{" "}
               <Link href={`/bags/${typedBag.id}?view=infos`} className="text-gold underline">
-                Attribuer un SKU
+                {t("Attribuer un SKU")}
               </Link>
             </div>
           )}
 
-          <p className="eyebrow mb-2.5 mt-6">Photos</p>
+          <p className="eyebrow mb-2.5 mt-6">{t("Photos")}</p>
           <PhotoGallery bagId={typedBag.id} photos={photos} />
           <div className="mt-2.5">
             <AddPhotoAction bagId={typedBag.id} />
           </div>
 
-          <p className="eyebrow mb-2.5 mt-6">L&apos;essentiel</p>
+          <p className="eyebrow mb-2.5 mt-6">{t("L'essentiel")}</p>
           <div className="card divide-y divide-line/60 rounded-sm text-[13px]">
             <div className="flex items-center justify-between px-4 py-2.5">
-              <span className="text-paper/55">SKU</span>
-              <span className="text-paper/85">{typedBag.sku ?? "Non attribué"}</span>
+              <span className="text-paper/55">{t("SKU")}</span>
+              <span className="text-paper/85">{typedBag.sku ?? t("Non attribué")}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
-              <span className="text-paper/55">Taille</span>
+              <span className="text-paper/55">{t("Taille")}</span>
               <span className="text-paper/85">{typedBag.size ?? "—"}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
-              <span className="text-paper/55">Fournisseur</span>
+              <span className="text-paper/55">{t("Fournisseur")}</span>
               <span className="text-paper/85">
                 {(suppliers as Supplier[] | null)?.find((s) => s.id === typedBag.supplier_id)?.name ?? "—"}
               </span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
-              <span className="text-paper/55">Notes toile</span>
+              <span className="text-paper/55">{t("Notes toile")}</span>
               <span className="text-paper/45">{typedBag.canvas_notes ?? "—"}</span>
             </div>
           </div>
           <p className="mt-2.5 text-xs">
             <Link href={`/bags/${typedBag.id}?view=infos`} className="text-gold underline">
-              Informations completes →
+              {t("Informations completes →")}
             </Link>
           </p>
         </div>

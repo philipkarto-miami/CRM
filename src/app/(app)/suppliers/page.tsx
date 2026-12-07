@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { SavedToast } from "@/components/SavedToast";
 import type { Supplier } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 export default async function SuppliersPage() {
   const supabase = createClient();
@@ -15,7 +16,7 @@ export default async function SuppliersPage() {
   return (
     <div>
       <SavedToast />
-      <PageHeader eyebrow="Achats" title="Fournisseurs" />
+      <PageHeader eyebrow={t("Achats")} title={t("Fournisseurs")} />
 
       <div className="grid grid-cols-3 gap-8">
         <div className="col-span-2">
@@ -23,9 +24,9 @@ export default async function SuppliersPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-widest2 text-paper/40">
-                  <th className="px-4 py-3">Nom</th>
-                  <th className="px-4 py-3">Contact</th>
-                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">{t("Nom")}</th>
+                  <th className="px-4 py-3">{t("Contact")}</th>
+                  <th className="px-4 py-3">{t("Email")}</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
@@ -38,11 +39,11 @@ export default async function SuppliersPage() {
                     <td className="px-4 py-3 text-right">
                       <form action={deleteSupplier.bind(null, s.id)}>
                         <ConfirmSubmitButton
-                          confirmMessage={`Supprimer le fournisseur "${s.name}" ? Cette action est definitive.`}
+                          confirmMessage={t("Supprimer le fournisseur \"{name}\" ? Cette action est definitive.", { name: s.name })}
                           variant="ghost"
                           className="!px-0 !py-0 text-xs text-danger hover:underline"
                         >
-                          Supprimer
+                          {t("Supprimer")}
                         </ConfirmSubmitButton>
                       </form>
                     </td>
@@ -51,7 +52,7 @@ export default async function SuppliersPage() {
                 {(!suppliers || suppliers.length === 0) && (
                   <tr>
                     <td colSpan={4} className="px-4 py-10 text-center text-paper/40">
-                      Aucun fournisseur enregistre.
+                      {t("Aucun fournisseur enregistre.")}
                     </td>
                   </tr>
                 )}
@@ -61,25 +62,25 @@ export default async function SuppliersPage() {
         </div>
 
         <Card>
-          <CardTitle>Nouveau fournisseur</CardTitle>
+          <CardTitle>{t("Nouveau fournisseur")}</CardTitle>
           <form action={createSupplier} className="space-y-3">
-            <FormRow label="Nom">
+            <FormRow label={t("Nom")}>
               <Input name="name" required />
             </FormRow>
-            <FormRow label="Contact">
+            <FormRow label={t("Contact")}>
               <Input name="contact_name" />
             </FormRow>
-            <FormRow label="Email">
+            <FormRow label={t("Email")}>
               <Input type="email" name="email" />
             </FormRow>
-            <FormRow label="Telephone">
+            <FormRow label={t("Telephone")}>
               <Input name="phone" />
             </FormRow>
-            <FormRow label="Notes">
+            <FormRow label={t("Notes")}>
               <Textarea name="notes" rows={2} />
             </FormRow>
             <Button type="submit" className="w-full">
-              Ajouter
+              {t("Ajouter")}
             </Button>
           </form>
         </Card>

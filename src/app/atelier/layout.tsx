@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/server";
 import HeaderClock from "./HeaderClock";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Icon } from "./ui";
 import "./atelier.css";
+import { t } from "@/lib/i18n/server";
 
 export const metadata = { title: "Atelier — Philip Karto" };
 
@@ -26,16 +28,17 @@ export default async function AtelierLayout({ children }: { children: React.Reac
   return (
     <div className="af">
       <header className="af-header">
-        <Link href="/production" aria-label="Retour au kanban de l'atelier" style={{ display: "flex" }}>
+        <Link href="/production" aria-label={t("Retour au kanban de l'atelier")} style={{ display: "flex" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/philip-karto-logo-white.avif" alt="Philip Karto" className="af-header__logo" />
+          <img src="/philip-karto-logo-white.avif" alt={t("Philip Karto")} className="af-header__logo" />
         </Link>
         <span className="af-header__div" aria-hidden />
         <Link href="/production" className="af-header__title">
-          Atelier
+          {t("Atelier")}
         </Link>
         <span className="af-header__spacer" />
         <HeaderClock />
+        <LanguageSwitcher variant="atelier" />
         <div className="af-pill">
           <span className="af-avatar" aria-hidden>
             {initials}
@@ -44,14 +47,14 @@ export default async function AtelierLayout({ children }: { children: React.Reac
             <span className="af-pill__name" style={{ display: "block" }}>
               {name}
             </span>
-            <span className="af-pill__role">{profile.role === "admin" ? "Admin" : "Atelier"}</span>
+            <span className="af-pill__role">{profile.role === "admin" ? t("Admin") : t("Atelier")}</span>
           </span>
           <Link
             href="/production"
             className="af-btn af-btn--outline-white"
             style={{ minHeight: 40, padding: "8px 18px", fontSize: 11 }}
           >
-            <Icon name="arrowLeft" size={16} /> Retour à l&apos;atelier
+            <Icon name="arrowLeft" size={16} /> {t("Retour à l'atelier")}
           </Link>
         </div>
       </header>

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { atelierUser, friendlyError, loadBagContext, stageStatus, type RunRow } from "@/lib/atelier/server";
 import { ATELIER_PHASE_SHORT, BLOCK_REASON, activeSeconds, fmtHm, isPauseReason, type PauseReason } from "@/lib/atelier/program";
+import { t } from "@/lib/i18n/server";
 
 // POST — chrono d'une etape. Le serveur fait foi : chaque action est un
 // evenement horodate, la tablette n'affiche que le temps qui en decoule.
@@ -20,11 +21,11 @@ import { ATELIER_PHASE_SHORT, BLOCK_REASON, activeSeconds, fmtHm, isPauseReason,
 type Action = "start" | "pause" | "reason" | "resume" | "finish" | "reopen" | "block";
 const CHANGED = "Modifié sur une autre tablette — la page se met à jour.";
 
-const fail = (error: string, status = 409) => NextResponse.json({ error }, { status });
+const fail = (error: string, status = 409) => NextResponse.json({ error: t(error) }, { status });
 
 export async function POST(req: NextRequest, { params }: { params: { bagId: string } }) {
   const user = await atelierUser();
-  if (!user) return fail("Non autorisé", 403);
+  if (!user) return fail(t("Non autorisé"), 403);
 
   const body = (await req.json().catch(() => ({}))) as { stageId?: string; action?: Action; reason?: string };
   const bagId = params.bagId;
@@ -32,10 +33,10 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
 
   const { ctx, error: loadError } = await loadBagContext(supabase, bagId, false);
   if (loadError) return fail(loadError, 500);
-  if (!ctx) return fail("Sac introuvable", 404);
+  if (!ctx) return fail(t("Sac introuvable"), 404);
 
   const prog = ctx.progress.find((p) => p.stage_id === body.stageId);
-  if (!prog) return fail("Étape introuvable pour ce sac.", 404);
+  if (!prog) return fail(t("Étape introuvable pour ce sac."), 404);
   const stageId = prog.stage_id;
   const stageName = prog.production_stages.name;
   const phase = prog.production_stages.phase;
@@ -86,26 +87,26 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
       .insert({ bag_id: bagId, stage_id: stageId, status: "running", started_at: nowIso })
       .select("id")
       .single();
-    if (error || !data) return { id: null, error: error?.code === "23505" ? CHANGED : friendlyError(error?.message ?? "Impossible de démarrer.") };
+    if (error || !data) return { id: null, error: error?.code === "23505" ? t(CHANGED) : friendlyError(error?.message ?? t("Impossible de démarrer.")) };
     return { id: data.id as string, error: null };
   }
 
   switch (body.action) {
     case "start": {
-      if (run && run.status !== "done") return fail("Cette étape est déjà démarrée.");
-      if (status === "done") return fail("Cette étape est déjà terminée.");
+      if (run && run.status !== "done") return fail(t("Cette étape est déjà démarrée."));
+      if (status === "done") return fail(t("Cette étape est déjà terminée."));
       if (status === "waiting") {
-        return fail(`Cette étape s'ouvre quand le sac arrive en « ${ATELIER_PHASE_SHORT[phase] ?? phase} ».`);
+        return fail(t("Cette étape s'ouvre quand le sac arrive en « {p1} ».", { p1: t(ATELIER_PHASE_SHORT[phase]) ?? phase }));
       }
       let runId: string | null;
       if (run) {
         // Chrono deja clos puis decoche dans le CRM : on le reprend.
         runId = await reopenClosedRun(run);
-        if (!runId) return fail(CHANGED);
+        if (!runId) return fail(t(CHANGED));
         await event(runId, "reopen");
       } else {
         const inserted = await insertRun();
-        if (!inserted.id) return fail(inserted.error ?? CHANGED);
+        if (!inserted.id) return fail(inserted.error ?? t(CHANGED));
         runId = inserted.id;
         await event(runId, "start");
       }
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
     }
 
     case "pause": {
-      if (run?.status !== "running") return fail("Le chrono n'est pas en cours.");
+      if (run?.status !== "running") return fail(t("Le chrono n'est pas en cours."));
       const { data } = await supabase
         .from("stage_runs")
         .update({
@@ -127,13 +128,13 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
         .eq("id", run.id)
         .eq("status", "running")
         .select("id");
-      if (!data?.length) return fail(CHANGED);
+      if (!data?.length) return fail(t(CHANGED));
       await event(run.id, "pause", reason);
       break;
     }
 
     case "reason": {
-      if (run?.status !== "paused") return fail("Le chrono n'est pas en pause.");
+      if (run?.status !== "paused") return fail(t("Le chrono n'est pas en pause."));
       await supabase
         .from("stage_runs")
         .update({ pause_reason: reason, updated_at: nowIso })
@@ -154,7 +155,7 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
     }
 
     case "resume": {
-      if (run?.status !== "paused" || !run.paused_at) return fail("Le chrono n'est pas en pause.");
+      if (run?.status !== "paused" || !run.paused_at) return fail(t("Le chrono n'est pas en pause."));
       const add = Math.max(0, Math.floor((now.getTime() - Date.parse(run.paused_at)) / 1000));
       const { data } = await supabase
         .from("stage_runs")
@@ -168,15 +169,15 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
         .eq("id", run.id)
         .eq("status", "paused")
         .select("id");
-      if (!data?.length) return fail(CHANGED);
+      if (!data?.length) return fail(t(CHANGED));
       await event(run.id, "resume");
       if (prog.status === "bloque") await setProgress({ status: "en_cours", blocked_at: null, assigned_to: user.id });
       break;
     }
 
     case "block": {
-      if (status === "done" || status === "waiting") return fail("Cette étape ne peut pas être bloquée maintenant.");
-      if (prog.status === "bloque") return fail("Cette étape est déjà bloquée.");
+      if (status === "done" || status === "waiting") return fail(t("Cette étape ne peut pas être bloquée maintenant."));
+      if (prog.status === "bloque") return fail(t("Cette étape est déjà bloquée."));
       if (run?.status === "running") {
         const { data } = await supabase
           .from("stage_runs")
@@ -190,7 +191,7 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
           .eq("id", run.id)
           .eq("status", "running")
           .select("id");
-        if (!data?.length) return fail(CHANGED);
+        if (!data?.length) return fail(t(CHANGED));
         await event(run.id, "pause", BLOCK_REASON);
       } else if (run?.status === "paused") {
         await supabase
@@ -215,7 +216,7 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
     }
 
     case "finish": {
-      if (!run || run.status === "done") return fail("Le chrono n'est pas démarré.");
+      if (!run || run.status === "done") return fail(t("Le chrono n'est pas démarré."));
       // Une fin pendant une pause ferme d'abord la pause.
       const add = run.paused_at
         ? Math.max(0, Math.floor((now.getTime() - Date.parse(run.paused_at)) / 1000))
@@ -239,7 +240,7 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
         .eq("id", run.id)
         .eq("status", run.status)
         .select("id");
-      if (!data?.length) return fail(CHANGED);
+      if (!data?.length) return fail(t(CHANGED));
 
       const { error: progressError } = await setProgress({
         status: "termine",
@@ -274,14 +275,14 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
     case "reopen": {
       let runId: string | null;
       if (run) {
-        if (run.status !== "done" || !run.finished_at) return fail("Cette étape n'est pas terminée.");
+        if (run.status !== "done" || !run.finished_at) return fail(t("Cette étape n'est pas terminée."));
         runId = await reopenClosedRun(run);
-        if (!runId) return fail(CHANGED);
+        if (!runId) return fail(t(CHANGED));
       } else {
         // Terminee avant le mode atelier (pas de chrono) : la rouvrir lance un chrono.
-        if (status !== "done") return fail("Cette étape n'est pas terminée.");
+        if (status !== "done") return fail(t("Cette étape n'est pas terminée."));
         const inserted = await insertRun();
-        if (!inserted.id) return fail(inserted.error ?? CHANGED);
+        if (!inserted.id) return fail(inserted.error ?? t(CHANGED));
         runId = inserted.id;
       }
       await event(runId, "reopen");
@@ -295,7 +296,7 @@ export async function POST(req: NextRequest, { params }: { params: { bagId: stri
     }
 
     default:
-      return fail("Action inconnue", 400);
+      return fail(t("Action inconnue"), 400);
   }
 
   revalidatePath("/production");

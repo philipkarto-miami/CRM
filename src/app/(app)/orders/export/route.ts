@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, PHASE_LABELS } from "@/lib/constants";
 import type { Bag, Customer, Order, StagePhase } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 type OrderWithRelations = Order & {
   bags: (Bag & { current_phase: StagePhase }) | null;
@@ -32,16 +33,16 @@ export async function GET() {
   const rows = (orders as OrderWithRelations[] | null) ?? [];
 
   const header = [
-    "Commande",
-    "Sac (n° série)",
-    "Modèle",
+    t("Commande"),
+    t("Sac (n° série)"),
+    t("Modèle"),
     "SKU",
-    "Client",
-    "Statut commande",
-    "Statut sac",
-    "Paiement",
-    "Prix de vente",
-    "Date",
+    t("Client"),
+    t("Statut commande"),
+    t("Statut sac"),
+    t("Paiement"),
+    t("Prix de vente"),
+    t("Date"),
   ];
 
   const lines = [header.map(csvField).join(",")];

@@ -1,7 +1,10 @@
+"use client";
+
 // ── Mode atelier — petits elements d'affichage (serveur et client) ───────────
 
 import type { CSSProperties, ReactNode } from "react";
 import type { StageViewStatus } from "@/lib/atelier/program";
+import { useT } from "@/lib/i18n/client";
 
 type BadgeVariant = "success" | "accent" | "dark" | "outline" | "default" | "warning" | "error";
 
@@ -16,27 +19,28 @@ export function Badge({ variant = "default", dot, children }: { variant?: BadgeV
 
 /** Meme badge pour le statut d'une etape partout. */
 export function StatusBadge({ status }: { status: StageViewStatus }) {
+  const t = useT();
   switch (status) {
     case "done":
-      return <Badge variant="success">Terminée</Badge>;
+      return <Badge variant="success">{t("Terminée")}</Badge>;
     case "running":
       return (
         <Badge variant="accent" dot>
-          En cours
+          {t("En cours")}
         </Badge>
       );
     case "paused":
       return (
         <Badge variant="warning" dot>
-          En pause
+          {t("En pause")}
         </Badge>
       );
     case "blocked":
-      return <Badge variant="error">Bloquée</Badge>;
+      return <Badge variant="error">{t("Bloquée")}</Badge>;
     case "ready":
-      return <Badge variant="outline">Prête</Badge>;
+      return <Badge variant="outline">{t("Prête")}</Badge>;
     default:
-      return <Badge variant="default">En attente</Badge>;
+      return <Badge variant="default">{t("En attente")}</Badge>;
   }
 }
 

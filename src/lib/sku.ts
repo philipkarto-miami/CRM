@@ -243,31 +243,36 @@ function sizeFromCode(sku: string): string | null {
   return m ? m[1].toUpperCase() : null;
 }
 
-export function describeBag(bag: FitBag, models: Map<string, FitModel>) {
+// Traducteur optionnel (les libs restent utilisables cote client).
+type Tr = (key: string, params?: Record<string, string | number | null | undefined>) => string;
+const idTr: Tr = (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(p[k] ?? "")) : s);
+
+export function describeBag(bag: FitBag, models: Map<string, FitModel>, tr: Tr = idTr) {
   const model = bag.modelId ? models.get(bag.modelId) : undefined;
   const family = familyOf(model?.name) ?? familyOf(bag.modelLabel);
   const size = model?.baseSize?.trim().toUpperCase() || sizeFromText(bag.size) || sizeFromText(bag.modelLabel);
   const label = model
     ? [model.name, model.baseSize].filter(Boolean).join(" ")
-    : bag.modelLabel?.trim() || (size ? `taille ${size}` : "ce sac");
+    : bag.modelLabel?.trim() || (size ? tr("taille {size}", { size }) : tr("ce sac"));
   return { family, size, label };
 }
 
-export function describeEntry(entry: FitEntry, models: Map<string, FitModel>) {
+export function describeEntry(entry: FitEntry, models: Map<string, FitModel>, tr: Tr = idTr) {
   const model = entry.bagModelId ? models.get(entry.bagModelId) : undefined;
   const family = familyOf(model?.name);
   const size = model?.baseSize?.trim().toUpperCase() || sizeFromCode(entry.sku);
-  const label = model ? [model.name, model.baseSize].filter(Boolean).join(" ") : size ? `taille ${size}` : entry.sku;
+  const label = model ? [model.name, model.baseSize].filter(Boolean).join(" ") : size ? tr("taille {size}", { size }) : entry.sku;
   return { family, size, label };
 }
 
 export function skuFitsBag(
   bag: FitBag,
   entry: FitEntry,
-  models: Map<string, FitModel>
+  models: Map<string, FitModel>,
+  tr: Tr = idTr
 ): { ok: boolean; bagLabel: string; entryLabel: string } {
-  const b = describeBag(bag, models);
-  const e = describeEntry(entry, models);
+  const b = describeBag(bag, models, tr);
+  const e = describeEntry(entry, models, tr);
   const sizeClash = Boolean(b.size && e.size && b.size !== e.size);
   const familyClash = Boolean(b.family && e.family && b.family !== e.family);
   return { ok: !sizeClash && !familyClash, bagLabel: b.label, entryLabel: e.label };

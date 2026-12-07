@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NewSkuBatchForm } from "@/components/NewSkuBatchForm";
 import { toRecipeSteps } from "@/lib/stages";
 import { fetchCollection } from "@/lib/catalogue";
+import { t } from "@/lib/i18n/server";
 
 export default async function NewSkuCatalogPage({ searchParams }: { searchParams: { error?: string } }) {
   const supabase = createClient();
@@ -45,7 +46,7 @@ export default async function NewSkuCatalogPage({ searchParams }: { searchParams
     <NewSkuBatchForm
       models={modelOptions}
       existingSkus={existingSkus}
-      recipeSteps={toRecipeSteps(stages ?? [])}
+      recipeSteps={toRecipeSteps((stages ?? []).map((s) => ({ ...s, name: t(s.name) })))}
       collection={collection}
       error={searchParams?.error}
     />

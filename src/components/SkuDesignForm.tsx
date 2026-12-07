@@ -30,6 +30,7 @@ import {
 } from "@/lib/sku";
 import type { RecipeStepOption } from "@/lib/stages";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 type ModelOption = { id: string; brand: string; name: string; baseSize: string | null };
 type ColorPhotos = { front: string | null; back: string | null };
@@ -86,6 +87,7 @@ export function SkuDesignForm({
   ordersCount: number;
   error?: string;
 }) {
+  const t = useT();
   const modelIds = useMemo(() => new Set(models.map((m) => m.id)), [models]);
   const managed = useMemo(() => rows.filter((r) => r.modelId && modelIds.has(r.modelId)), [rows, modelIds]);
 
@@ -143,7 +145,7 @@ export function SkuDesignForm({
   // Couleurs cochees, dans l'ordre d'affichage : une paire de photos chacune.
   const photoSlots = useMemo(() => {
     const slots: { key: string; label: string; swatch: string | null }[] = [];
-    if (selectedColors.has(COLOR_NONE)) slots.push({ key: COLOR_NONE, label: "Sans couleur", swatch: null });
+    if (selectedColors.has(COLOR_NONE)) slots.push({ key: COLOR_NONE, label: t("Sans couleur"), swatch: null });
     for (const c of SKU_COLORS) {
       if (selectedColors.has(c.code)) slots.push({ key: c.code, label: c.label, swatch: c.swatch });
     }
@@ -248,12 +250,13 @@ export function SkuDesignForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     if (plan.remove.length > 0) {
       const ok = window.confirm(
-        `${plan.remove.length} code${plan.remove.length > 1 ? "s" : ""} PK ${
-          plan.remove.length > 1 ? "seront supprimes" : "sera supprime"
-        } du catalogue (${plan.remove
-          .slice(0, 5)
-          .map((r) => r.sku)
-          .join(", ")}${plan.remove.length > 5 ? "…" : ""}). Continuer ?`
+        t("{count} code(s) PK seront supprimés du catalogue ({list}). Continuer ?", {
+          count: plan.remove.length,
+          list: plan.remove
+            .slice(0, 5)
+            .map((r) => r.sku)
+            .join(", ") + (plan.remove.length > 5 ? "…" : ""),
+        })
       );
       if (!ok) {
         e.preventDefault();
@@ -264,24 +267,21 @@ export function SkuDesignForm({
   }
 
   const submitLabel = submitting
-    ? "Enregistrement…"
-    : `Enregistrer${plan.create.length > 0 ? ` · +${plan.create.length}` : ""}${
-        plan.remove.length > 0 ? ` · −${plan.remove.length}` : ""
-      }${photosPicked > 0 ? " · photos" : ""}${touchedRecipes.length > 0 ? " · recette" : ""}`;
+    ? t("Enregistrement…")
+    : t("Enregistrer{p1}{p2}{p3}{p4}", { p1: plan.create.length > 0 ? ` · +${plan.create.length}` : "", p2: plan.remove.length > 0 ? ` · −${plan.remove.length}` : "", p3: photosPicked > 0 ? (" · " + t("photos")) : "", p4: touchedRecipes.length > 0 ? (" · " + t("recette")) : "" });
 
   return (
     <div className="pb-20">
       <p className="text-xs uppercase tracking-widest2 text-gold">
         <Link href="/catalogue" className="text-paper/45 hover:text-gold">
-          Catalogue
+          {t("Catalogue")}
         </Link>{" "}
-        <span className="text-paper/45">/</span> PK{design}
+        <span className="text-paper/45">/</span> {t("PK")}{design}
       </p>
-      <h2 className="mt-0.5 font-serif text-2xl text-paper">{initialDesignName ?? `PK${design}`}</h2>
+      <h2 className="mt-0.5 font-serif text-2xl text-paper">{initialDesignName ?? t("PK{design}", { design })}</h2>
       <p className="mt-1 text-sm text-paper/55">
-        {initialDesignName ? `PK${design} · ` : ""}
-        {rows.length} code{rows.length > 1 ? "s" : ""} PK{edition ? ` · ${edition}` : ""}. Coche les modèles et les
-        couleurs applicables : les codes manquants sont créés, ceux que tu décoches sont supprimés.
+        {initialDesignName ? (t("PK{design}", { design }) + " · ") : ""}
+        {rows.length} {rows.length > 1 ? t("codes") : t("code")} {t("PK")}{edition ? ` · ${edition}` : ""}{t(". Coche les modèles et les couleurs applicables : les codes manquants sont créés, ceux que tu décoches sont supprimés.")}
       </p>
       <RenameDesignForm
         design={design}
@@ -291,7 +291,7 @@ export function SkuDesignForm({
         ordersCount={ordersCount}
       />
 
-      {error && <p className="mt-4 text-sm text-danger">Erreur : {error}</p>}
+      {error && <p className="mt-4 text-sm text-danger">{t("Erreur :")} {error}</p>}
 
       <form action={saveSkuDesign} onSubmit={handleSubmit}>
         <input type="hidden" name="design" value={design} />
@@ -299,8 +299,8 @@ export function SkuDesignForm({
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="space-y-6">
             <div className="card rounded-sm p-5">
-              <h3 className="mb-1 font-serif text-[17px] text-paper">Modèles de sac</h3>
-              <p className="mb-3.5 text-xs text-paper/55">Les modèles cochés existent pour ce design.</p>
+              <h3 className="mb-1 font-serif text-[17px] text-paper">{t("Modèles de sac")}</h3>
+              <p className="mb-3.5 text-xs text-paper/55">{t("Les modèles cochés existent pour ce design.")}</p>
               <div className="space-y-3">
                 {groups.map((group) => {
                   const allOn = group.items.every((m) => selectedModels.has(m.id));
@@ -310,7 +310,7 @@ export function SkuDesignForm({
                         type="button"
                         onClick={() => toggleGroup(group.items)}
                         className="w-28 shrink-0 text-left text-sm text-paper/80 hover:text-gold"
-                        title={allOn ? "Tout décocher" : "Tout cocher"}
+                        title={allOn ? t("Tout décocher") : t("Tout cocher")}
                       >
                         {group.name}
                         <span className="block text-[10px] uppercase tracking-wide text-paper/40">{group.brand}</span>
@@ -338,10 +338,9 @@ export function SkuDesignForm({
             </div>
 
             <div className="card rounded-sm p-5">
-              <h3 className="mb-1 font-serif text-[17px] text-paper">Couleurs</h3>
+              <h3 className="mb-1 font-serif text-[17px] text-paper">{t("Couleurs")}</h3>
               <p className="mb-3.5 text-xs text-paper/55">
-                « Sans couleur » = codes sans lettre de couleur (les anciens codes). Cocher une couleur ajoute de
-                nouveaux codes, sans toucher aux existants.
+                {t("« Sans couleur » = codes sans lettre de couleur (les anciens codes). Cocher une couleur ajoute de nouveaux codes, sans toucher aux existants.")}
               </p>
               <div className="flex flex-wrap gap-2">
                 <label className={cn(chipBase, selectedColors.has(COLOR_NONE) ? chipOn : chipOff)}>
@@ -353,7 +352,7 @@ export function SkuDesignForm({
                     onChange={() => setSelectedColors((prev) => toggle(prev, COLOR_NONE))}
                     className="accent-gold"
                   />
-                  Sans couleur
+                  {t("Sans couleur")}
                 </label>
                 {SKU_COLORS.map((c) => {
                   const on = selectedColors.has(c.code);
@@ -372,7 +371,7 @@ export function SkuDesignForm({
                         className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10"
                         style={{ background: c.swatch }}
                       />
-                      {c.label}
+                      {t(c.label)}
                       <span className="font-mono text-[11px] text-paper/45">{c.code}</span>
                     </label>
                   );
@@ -383,17 +382,16 @@ export function SkuDesignForm({
 
           <div className="space-y-6">
             <div className="card rounded-sm p-5">
-              <h3 className="mb-1 font-serif text-[17px] text-paper">Exécution et édition</h3>
+              <h3 className="mb-1 font-serif text-[17px] text-paper">{t("Exécution et édition")}</h3>
               <p className="mb-3 text-xs text-paper/55">
-                Valable pour tout le design. L&apos;exécution sert de repère : l&apos;écran prévient si une recette ne lui
-                correspond pas, sans jamais bloquer.
+                {t("Valable pour tout le design. L'exécution sert de repère : l'écran prévient si une recette ne lui correspond pas, sans jamais bloquer.")}
               </p>
               {(collection.length > 0 || designName) && (
                 <div className="mb-4">
-                  <FormRow label="Design de la collection">
+                  <FormRow label={t("Design de la collection")}>
                     <Select value={designName} onChange={(e) => pickDesign(e.target.value)}>
-                      <option value="">— hors collection</option>
-                      {designName && !picked && <option value={designName}>{designName} (hors matrice)</option>}
+                      <option value="">{t("— hors collection")}</option>
+                      {designName && !picked && <option value={designName}>{designName} {t("(hors matrice)")}</option>}
                       {COMMERCIAL_EDITIONS.map((ed) => {
                         const items = collection.filter((d) => d.edition === ed);
                         return items.length === 0 ? null : (
@@ -410,14 +408,14 @@ export function SkuDesignForm({
                   </FormRow>
                   {picked && gamme && (
                     <div className="mt-2.5 text-xs text-paper/60">
-                      <p>Gamme officielle : {describeAvailability(picked.availability)}</p>
+                      <p>{t("Gamme officielle :")} {describeAvailability(picked.availability)}</p>
                       {gamme.missing.length === 0 && gamme.extra.length === 0 ? (
-                        <p className="mt-1 text-paper/80">✓ Les modèles cochés correspondent à la matrice.</p>
+                        <p className="mt-1 text-paper/80">{t("✓ Les modèles cochés correspondent à la matrice.")}</p>
                       ) : (
                         <div className="mt-1.5 space-y-1.5 rounded-sm border border-gold/40 bg-gold/10 p-2.5 text-paper/80">
                           {gamme.missing.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span>⚠ Manque :</span>
+                              <span>{t("⚠ Manque :")}</span>
                               {gamme.missing.map((label) => (
                                 <button
                                   key={label}
@@ -425,12 +423,12 @@ export function SkuDesignForm({
                                   onClick={() => tickModel(label)}
                                   className="rounded-sm border border-gold/60 px-1.5 py-0.5 text-[11px] hover:bg-gold/20"
                                 >
-                                  + {label}
+                                  + {t(label)}
                                 </button>
                               ))}
                             </div>
                           )}
-                          {gamme.extra.length > 0 && <p>⚠ Hors gamme officielle : {gamme.extra.join(", ")}.</p>}
+                          {gamme.extra.length > 0 && <p>{t("⚠ Hors gamme officielle :")} {gamme.extra.join(", ")}.</p>}
                         </div>
                       )}
                     </div>
@@ -448,13 +446,13 @@ export function SkuDesignForm({
                     }}
                     className={cn(chipBase, execution === e.key ? chipOn : chipOff)}
                   >
-                    {e.label}
+                    {t(e.label)}
                   </button>
                 ))}
               </div>
-              {execution && <p className="mt-2.5 text-xs text-paper/55">{executionInfo(execution)?.hint}</p>}
+              {execution && <p className="mt-2.5 text-xs text-paper/55">{t(executionInfo(execution)?.hint)}</p>}
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormRow label="Édition commerciale">
+                <FormRow label={t("Édition commerciale")}>
                   <Select
                     value={commercial}
                     onChange={(e) => {
@@ -470,12 +468,12 @@ export function SkuDesignForm({
                     ))}
                   </Select>
                 </FormRow>
-                <FormRow label="Plafond de production">
+                <FormRow label={t("Plafond de production")}>
                   <Input
                     type="number"
                     min={1}
                     step={1}
-                    placeholder="Illimité"
+                    placeholder={t("Illimité")}
                     value={maxUnits}
                     onChange={(e) => {
                       setMaxUnits(e.target.value);
@@ -496,15 +494,13 @@ export function SkuDesignForm({
             </div>
 
             <div className="card rounded-sm p-5">
-              <h3 className="mb-1 font-serif text-[17px] text-paper">Recette de fabrication</h3>
+              <h3 className="mb-1 font-serif text-[17px] text-paper">{t("Recette de fabrication")}</h3>
               <p className="mb-3.5 text-xs text-paper/55">
-                Une recette par couleur, commune à tous les modèles et toutes les tailles du design : seule la couleur
-                change le travail. Elle s&apos;applique à chaque code de la couleur et aux sacs qui reçoivent ensuite ce
-                code.
+                {t("Une recette par couleur, commune à tous les modèles et toutes les tailles du design : seule la couleur change le travail. Elle s'applique à chaque code de la couleur et aux sacs qui reçoivent ensuite ce code.")}
               </p>
 
               {photoSlots.length === 0 ? (
-                <p className="text-sm text-paper/45">Coche une couleur pour régler sa recette.</p>
+                <p className="text-sm text-paper/45">{t("Coche une couleur pour régler sa recette.")}</p>
               ) : (
                 <>
                   <div className="mb-4 flex flex-wrap gap-2">
@@ -522,8 +518,8 @@ export function SkuDesignForm({
                             style={{ background: slot.swatch }}
                           />
                         )}
-                        {slot.label}
-                        {recipeTouched.has(slot.key) && <span className="text-[11px] text-gold">● modifiée</span>}
+                        {t(slot.label)}
+                        {recipeTouched.has(slot.key) && <span className="text-[11px] text-gold">{t("● modifiée")}</span>}
                       </button>
                     ))}
                   </div>
@@ -534,24 +530,23 @@ export function SkuDesignForm({
                     <div key={slot.key} className={slot.key === activeKey ? "" : "hidden"}>
                       {divergent.has(slot.key) && (
                         <div className="mb-3 rounded-sm border border-line bg-gold/5 px-3.5 py-2.5 text-xs text-paper/70">
-                          Les codes de cette couleur n&apos;ont pas tous la même recette (ancien fonctionnement). Celle-ci
-                          est la plus courante.{" "}
+                          {t("Les codes de cette couleur n'ont pas tous la même recette (ancien fonctionnement). Celle-ci est la plus courante.")}{" "}
                           {recipeTouched.has(slot.key) ? (
-                            <span className="text-gold">Elle sera appliquée à tous à l&apos;enregistrement.</span>
+                            <span className="text-gold">{t("Elle sera appliquée à tous à l'enregistrement.")}</span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => markRecipe(slot.key)}
                               className="text-gold underline underline-offset-2"
                             >
-                              L&apos;appliquer à tous les codes
+                              {t("L'appliquer à tous les codes")}
                             </button>
                           )}
                         </div>
                       )}
                       {execution && (
                         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                          {recipeWarnings(execution, recipeCodes[slot.key] ?? [], (c) => stepName.get(c) ?? c).map((w) => (
+                          {recipeWarnings(execution, recipeCodes[slot.key] ?? [], (c) => t(stepName.get(c) ?? c), t).map((w) => (
                             <span key={w} className="text-gold">
                               ⚠ {w}
                             </span>
@@ -561,15 +556,15 @@ export function SkuDesignForm({
                             onClick={() => applyTemplate(slot.key)}
                             className="text-paper/60 underline underline-offset-2 hover:text-gold"
                           >
-                            Recette type « {executionInfo(execution)?.label} »
+                            {t("Recette type «")} {t(executionInfo(execution)?.label)} »
                           </button>
                         </div>
                       )}
                       <SkuStepsEditor
                         key={`${slot.key}-${templateNonce[slot.key] ?? 0}`}
                         fieldPrefix={`recipe__${slot.key}__`}
-                        title={`Recette — ${slot.label}`}
-                        description="L'ordre ci-dessous est celui appliqué à chaque sac de cette couleur."
+                        title={t("Recette — {label}", { label: slot.label })}
+                        description={t("L'ordre ci-dessous est celui appliqué à chaque sac de cette couleur.")}
                         availableSteps={stepOptions}
                         initialSteps={
                           templateNonce[slot.key] ? templateRecipe : (recipes[slot.key] ?? referenceRecipe)
@@ -588,11 +583,11 @@ export function SkuDesignForm({
 
             <div className="card rounded-sm p-5">
               <div className="mb-3 flex items-baseline justify-between">
-                <h3 className="font-serif text-[17px] text-paper">Codes PK de ce design</h3>
+                <h3 className="font-serif text-[17px] text-paper">{t("Codes PK de ce design")}</h3>
                 <span className="text-xs text-paper/60">
-                  {plan.keep.length} existant{plan.keep.length > 1 ? "s" : ""}
-                  {plan.create.length > 0 && ` · +${plan.create.length} à créer`}
-                  {plan.remove.length > 0 && ` · −${plan.remove.length} à supprimer`}
+                  {plan.keep.length} {plan.keep.length > 1 ? t("existants") : t("existant")}
+                  {plan.create.length > 0 && (" · " + t("+{length} à créer", { length: plan.create.length }))}
+                  {plan.remove.length > 0 && (" · " + t("−{length} à supprimer", { length: plan.remove.length }))}
                 </span>
               </div>
 
@@ -601,7 +596,7 @@ export function SkuDesignForm({
                   <Link
                     key={r.sku}
                     href={`/catalogue/${r.sku}`}
-                    title="Ouvrir ce code (recette, description)"
+                    title={t("Ouvrir ce code (recette, description)")}
                     className="rounded-sm border border-line px-2 py-1 font-mono text-xs text-paper/80 hover:border-gold"
                   >
                     {r.sku}
@@ -610,7 +605,7 @@ export function SkuDesignForm({
                 {plan.create.map((c) => (
                   <span
                     key={c.sku}
-                    title={`${c.modelLabel} — sera créé`}
+                    title={t("{modelLabel} — sera créé", { modelLabel: c.modelLabel })}
                     className="rounded-sm border border-gold bg-gold/10 px-2 py-1 font-mono text-xs text-paper"
                   >
                     + {c.sku}
@@ -619,46 +614,46 @@ export function SkuDesignForm({
                 {plan.remove.map((r) => (
                   <span
                     key={r.sku}
-                    title="Sera supprimé"
+                    title={t("Sera supprimé")}
                     className="rounded-sm border border-danger px-2 py-1 font-mono text-xs text-danger line-through"
                   >
                     {r.sku}
                   </span>
                 ))}
-                {rows.length === 0 && <p className="text-sm text-paper/45">Aucun code.</p>}
+                {rows.length === 0 && <p className="text-sm text-paper/45">{t("Aucun code.")}</p>}
               </div>
 
               {plan.conflicts.length > 0 && (
                 <p className="mt-3 text-xs text-paper/55">
-                  {plan.conflicts.length} code{plan.conflicts.length > 1 ? "s" : ""} existe
-                  {plan.conflicts.length > 1 ? "nt" : ""} déjà dans un autre design et sera ignoré (
-                  {plan.conflicts
-                    .slice(0, 3)
-                    .map((c) => c.sku)
-                    .join(", ")}
-                  {plan.conflicts.length > 3 ? "…" : ""}).
+                  {plan.conflicts.length > 1
+                    ? t("{count} codes existent déjà dans un autre design et seront ignorés ({list}).", {
+                        count: plan.conflicts.length,
+                        list: plan.conflicts.slice(0, 3).map((c) => c.sku).join(", ") + (plan.conflicts.length > 3 ? "…" : ""),
+                      })
+                    : t("{count} code existe déjà dans un autre design et sera ignoré ({list}).", {
+                        count: plan.conflicts.length,
+                        list: plan.conflicts.map((c) => c.sku).join(", "),
+                      })}
                 </p>
               )}
               <p className="mt-3 text-[11px] text-paper/50">
-                Les nouveaux codes reprennent l&apos;édition, la description et la recette d&apos;un code existant et
-                les photos de leur couleur. Un code déjà utilisé par un sac n&apos;est jamais supprimé.
+                {t("Les nouveaux codes reprennent l'édition, la description et la recette d'un code existant et les photos de leur couleur. Un code déjà utilisé par un sac n'est jamais supprimé.")}
               </p>
             </div>
 
             <div className="card rounded-sm p-5">
-              <h3 className="mb-1 font-serif text-[17px] text-paper">Photos</h3>
+              <h3 className="mb-1 font-serif text-[17px] text-paper">{t("Photos")}</h3>
               <p className="mb-3.5 text-xs text-paper/55">
-                Recto et verso pour chaque couleur et chaque groupe de modèles coché. Une photo s&apos;applique à tous
-                les codes du groupe, dans cette couleur.
+                {t("Recto et verso pour chaque couleur et chaque groupe de modèles coché. Une photo s'applique à tous les codes du groupe, dans cette couleur.")}
               </p>
               <Link
                 href={`/catalogue/photos-site?design=${encodeURIComponent(design)}`}
                 className="mb-4 inline-block text-xs text-gold underline underline-offset-2"
               >
-                Récupérer les photos depuis philipkarto.com →
+                {t("Récupérer les photos depuis philipkarto.com →")}
               </Link>
               {photoSlots.length === 0 || photoGroups.length === 0 ? (
-                <p className="text-sm text-paper/45">Coche un modèle et une couleur pour ajouter les photos.</p>
+                <p className="text-sm text-paper/45">{t("Coche un modèle et une couleur pour ajouter les photos.")}</p>
               ) : (
                 <div className="space-y-5">
                   {photoSlots.map((slot) => (
@@ -671,24 +666,24 @@ export function SkuDesignForm({
                             style={{ background: slot.swatch }}
                           />
                         )}
-                        {slot.label}
+                        {t(slot.label)}
                       </p>
                       <div className="space-y-3 border-l border-line pl-3.5">
                         {photoGroups.map((group) => {
                           const field = `${slot.key}__${group.key}`;
                           return (
                             <div key={group.key}>
-                              <p className="mb-1.5 text-xs text-paper/60">{group.label}</p>
+                              <p className="mb-1.5 text-xs text-paper/60">{t(group.label)}</p>
                               <div className="flex gap-3">
                                 <PhotoDropzone
                                   name={`photo__${field}`}
-                                  label="Recto"
+                                  label={t("Recto")}
                                   existingUrl={photos[field]?.front ?? null}
                                   onPick={() => setPhotosPicked((n) => n + 1)}
                                 />
                                 <PhotoDropzone
                                   name={`photo_back__${field}`}
-                                  label="Verso"
+                                  label={t("Verso")}
                                   existingUrl={photos[field]?.back ?? null}
                                   onPick={() => setPhotosPicked((n) => n + 1)}
                                 />
@@ -707,11 +702,11 @@ export function SkuDesignForm({
 
         <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between border-t border-line bg-bone px-4 py-3.5 md:left-64 md:px-8">
           <p className="text-xs text-paper/55">
-            {hasChanges ? "Modifications non enregistrées." : "Aucune modification."}
+            {hasChanges ? t("Modifications non enregistrées.") : t("Aucune modification.")}
           </p>
           <div className="flex gap-2.5">
             <Link href="/catalogue" className="rounded-sm border border-line px-4 py-2 text-sm text-paper/70 hover:border-gold">
-              Retour
+              {t("Retour")}
             </Link>
             <button
               type="submit"
@@ -726,9 +721,9 @@ export function SkuDesignForm({
 
       {plan.orphans.length > 0 && (
         <div className="card mt-6 max-w-xl rounded-sm p-5">
-          <h3 className="mb-1 font-serif text-[17px] text-paper">Sans modèle rattaché</h3>
+          <h3 className="mb-1 font-serif text-[17px] text-paper">{t("Sans modèle rattaché")}</h3>
           <p className="mb-3 text-xs text-paper/55">
-            Ces codes n&apos;ont pas de modèle de sac : ils ne sont pas gérés ici. Ouvre-les pour choisir leur modèle.
+            {t("Ces codes n'ont pas de modèle de sac : ils ne sont pas gérés ici. Ouvre-les pour choisir leur modèle.")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {plan.orphans.map((r) => (

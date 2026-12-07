@@ -4,6 +4,7 @@ import { useState } from "react";
 import { StageChecklist } from "@/components/StageChecklist";
 import { PHASE_LABELS } from "@/lib/constants";
 import type { BagStageProgress, ProductionStage, StagePhase } from "@/types/database";
+import { useT } from "@/lib/i18n/client";
 
 type Progress = BagStageProgress & { production_stages: ProductionStage };
 
@@ -19,6 +20,7 @@ export function CollapsiblePastPhase({
   phase: StagePhase;
   progress: Progress[];
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
@@ -28,7 +30,7 @@ export function CollapsiblePastPhase({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-success"
       >
-        <span>✓ {PHASE_LABELS[phase]} — Termine</span>
+        <span>✓ {t(PHASE_LABELS[phase])} {t("— Termine")}</span>
         <span className="text-paper/30">{open ? "−" : "+"}</span>
       </button>
       {open && (

@@ -7,6 +7,7 @@ import { phaseRank, sortPhaseStages } from "@/lib/stages";
 import { MATERIAL_LABEL, commercialEditionFor, executionInfo } from "@/lib/execution";
 import { LINE_SHEET_BY_SKU } from "@/lib/linesheet";
 import { designNameFor } from "@/lib/collection";
+import { getIntlTag, t } from "@/lib/i18n/server";
 import { dimensionsFromLabel, formatDimensions, referenceDimensions } from "@/lib/dimensions";
 import {
   ATELIER_PHASES,
@@ -40,7 +41,7 @@ export async function atelierUser(): Promise<{ id: string; role: UserRole; name:
 
 // Erreur de base lisible : si une migration manque, on le dit en clair.
 export function friendlyError(message: string): string {
-  return /stage_runs|stage_time_events|target_minutes/i.test(message) ? MIGRATION_0034_MESSAGE : message;
+  return /stage_runs|stage_time_events|target_minutes/i.test(message) ? t(MIGRATION_0034_MESSAGE) : message;
 }
 
 export interface BagRow {
@@ -252,7 +253,7 @@ export function buildStages(ctx: BagContext): StageView[] {
       const target = p.production_stages.target_minutes;
       stages.push({
         id: p.stage_id,
-        name: p.production_stages.name,
+        name: t(p.production_stages.name),
         phase,
         icon: stageIcon(p.production_stages.name),
         index: i + 1,
@@ -296,13 +297,13 @@ function buildBagInfo(ctx: BagContext): BagInfo {
     edition: ctx.edition,
     designName: ctx.designName,
     commercialEdition: commercialEditionFor(ctx.commercialEdition, ctx.edition),
-    executionLabel: info?.label ?? null,
-    materialLabel: info ? MATERIAL_LABEL[info.material] : null,
+    executionLabel: t(info?.label ?? null),
+    materialLabel: info ? t(MATERIAL_LABEL[info.material]) : null,
     dimensions: dims ? formatDimensions(dims) : null,
     phase: bag.current_phase,
     isPriority: bag.is_priority,
     deliveryShort: bag.delivery_date
-      ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+      ? new Intl.DateTimeFormat(getIntlTag(), { day: "numeric", month: "short", timeZone: "UTC" }).format(
           new Date(bag.delivery_date)
         )
       : null,
@@ -331,15 +332,15 @@ function toActivity(events: { type: string; pause_reason: string | null; at: str
   return events.map((e) => {
     switch (e.type) {
       case "start":
-        return { at: e.at, text: "Chrono démarré", tone: "ok" as const };
+        return { at: e.at, text: t("Chrono démarré"), tone: "ok" as const };
       case "pause":
-        return { at: e.at, text: `Mis en pause — ${pauseLabel(e.pause_reason)}`, tone: "warn" as const };
+        return { at: e.at, text: t("Mis en pause — {reason}", { reason: t(pauseLabel(e.pause_reason)) }), tone: "warn" as const };
       case "resume":
-        return { at: e.at, text: "Reprise du chrono", tone: "default" as const };
+        return { at: e.at, text: t("Reprise du chrono"), tone: "default" as const };
       case "finish":
-        return { at: e.at, text: "Étape terminée", tone: "ok" as const };
+        return { at: e.at, text: t("Étape terminée"), tone: "ok" as const };
       default:
-        return { at: e.at, text: "Étape rouverte", tone: "warn" as const };
+        return { at: e.at, text: t("Étape rouverte"), tone: "warn" as const };
     }
   });
 }

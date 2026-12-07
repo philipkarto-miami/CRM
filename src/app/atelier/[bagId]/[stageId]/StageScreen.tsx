@@ -18,11 +18,14 @@ import {
 import { Bar, Icon, StatusBadge } from "../../ui";
 import { useLiveView, post } from "../../useLive";
 import ModelPhotos from "../../ModelPhotos";
+import { useIntlTag, useT } from "@/lib/i18n/client";
 
-const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "America/New_York" });
+const timeOf = (iso: string, tag: string) =>
+  new Date(iso).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit", timeZone: "America/New_York" });
 
 export default function StageScreen({ initial }: { initial: StageDetailView }) {
+  const t = useT();
+  const intlTag = useIntlTag();
   const router = useRouter();
   const bagId = initial.bag.id;
   const stageId = initial.stage.id;
@@ -52,7 +55,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
     setBusy(true);
     setError(null);
     const r = await post(`/api/atelier/${bagId}/timer`, { stageId, action, reason });
-    if (!r.ok) setError(String(r.data.error ?? "Une erreur est survenue."));
+    if (!r.ok) setError(t(String(r.data.error ?? "Une erreur est survenue.")));
     // Étape terminée : on enchaîne sur la suivante (sans lancer son chrono).
     if (r.ok && action === "finish") {
       await goNext();
@@ -77,7 +80,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
   async function saveNote() {
     const r = await post(`/api/atelier/${bagId}/note`, { stageId, note });
     if (!r.ok) {
-      setError(String(r.data.error ?? "Impossible d'enregistrer la note."));
+      setError(t(String(r.data.error ?? "Impossible d'enregistrer la note.")));
       return;
     }
     setNoteSaved(true);
@@ -86,9 +89,9 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
 
   return (
     <>
-      <nav className="af-crumb" aria-label="Fil d'Ariane">
+      <nav className="af-crumb" aria-label={t("Fil d'Ariane")}>
         <Link href={`/atelier/${bagId}`}>
-          <Icon name="arrowLeft" size={18} /> Étapes du sac
+          <Icon name="arrowLeft" size={18} /> {t("Étapes du sac")}
         </Link>
         <span>/</span>
         <span>{bag.serial}</span>
@@ -113,7 +116,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
         </span>
         <div style={{ flex: 1, minWidth: 220 }}>
           <div className="af-eyebrow">
-            Étape {String(s.index).padStart(2, "0")} sur {String(s.count).padStart(2, "0")} · {ATELIER_PHASE_SHORT[s.phase]}
+            {t("Étape")} {String(s.index).padStart(2, "0")} {t("sur")} {String(s.count).padStart(2, "0")} · {t(ATELIER_PHASE_SHORT[s.phase])}
           </div>
           <h1 className="af-h1">{s.name}</h1>
           <div className="af-meta" style={{ fontSize: 15 }}>
@@ -127,7 +130,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
       {error && (
         <div role="alert" className="af-feedback" style={{ background: "var(--err-light)", color: "var(--err)", display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ flex: 1 }}>{error}</span>
-          <button className="af-btn af-btn--ghost" onClick={() => setError(null)} aria-label="Fermer">
+          <button className="af-btn af-btn--ghost" onClick={() => setError(null)} aria-label={t("Fermer")}>
             <Icon name="x" />
           </button>
         </div>
@@ -139,7 +142,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
           <section className="af-card af-card--brand" style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
             <div style={{ flex: "999 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
               <span className="af-eyebrow" style={{ color: "var(--gold-bright)" }}>
-                Temps sur cette étape
+                {t("Temps sur cette étape")}
               </span>
               <span role="timer" aria-live="off" style={{ fontSize: 60, fontWeight: 700, lineHeight: 1 }}>
                 {fmtClock(sec)}
@@ -147,80 +150,80 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
               <span style={{ fontSize: 15, color: "rgba(255,255,255,0.7)" }}>
                 {target != null ? (
                   <>
-                    objectif {fmtClock(target)} ·{" "}
+                    {t("objectif")} {fmtClock(target)} ·{" "}
                     {over ? (
-                      <strong style={{ color: "#f5b971" }}>{fmtClock(sec - target)} de dépassement</strong>
+                      <strong style={{ color: "#f5b971" }}>{fmtClock(sec - target)} {t("de dépassement")}</strong>
                     ) : (
-                      `${fmtClock(target - sec)} restantes`
+                      t("{p1} restantes", { p1: fmtClock(target - sec) })
                     )}
                   </>
                 ) : (
-                  "Pas d'objectif pour cette étape"
+                  t("Pas d'objectif pour cette étape")
                 )}
               </span>
               {target != null && (
                 <Bar
                   value={sec / target}
                   height={8}
-                  label="Temps utilisé"
+                  label={t("Temps utilisé")}
                   color={over ? "#f5b971" : "var(--gold-bright)"}
                   track="rgba(255,255,255,.18)"
                 />
               )}
               <span style={{ fontSize: 14, color: "rgba(255,255,255,0.7)" }}>
-                {s.status === "ready" && "Pas encore démarrée — lance le chrono pour commencer."}
-                {s.status === "blocked" && "Étape bloquée dans le CRM (ex. sous-traitance). Démarrer la remet en cours."}
-                {s.status === "waiting" && `Disponible quand le sac arrive en « ${ATELIER_PHASE_SHORT[s.phase]} ».`}
+                {s.status === "ready" && t("Pas encore démarrée — lance le chrono pour commencer.")}
+                {s.status === "blocked" && t("Étape bloquée dans le CRM (ex. sous-traitance). Démarrer la remet en cours.")}
+                {s.status === "waiting" && t("Disponible quand le sac arrive en « {p1} ».", { p1: t(ATELIER_PHASE_SHORT[s.phase]) })}
                 {s.run && live && (
                   <>
-                    Démarrée à {timeOf(s.run.startedAt)}
-                    {s.run.pauseCount ? ` · en pause ${s.run.pauseCount}×` : ""}
+                    {t("Démarrée à")} {timeOf(s.run.startedAt, intlTag)}
+                    {s.run.pauseCount ? (" · " + t("en pause {pauseCount}×", { pauseCount: s.run.pauseCount })) : ""}
                   </>
                 )}
                 {s.status === "paused" && (
                   <>
                     {" "}
-                    · <strong style={{ color: "#f5b971" }}>En pause — {pauseLabel(s.run?.pauseReason)}</strong>
+                    · <strong style={{ color: "#f5b971" }}>{t("En pause —")} {t(pauseLabel(s.run?.pauseReason))}</strong>
                   </>
                 )}
-                {s.status === "done" && (s.run?.finishedAt ? `Terminée à ${timeOf(s.run.finishedAt)}` : "Faite avant le mode atelier")}
+                {s.status === "done" && (s.run?.finishedAt ? t("Terminée à {p1}", { p1: timeOf(s.run.finishedAt, intlTag) }) : t("Faite avant le mode atelier"))}
               </span>
             </div>
 
             <div style={{ flex: "1 1 220px", display: "flex", flexDirection: "column", gap: 10, justifyContent: "center" }}>
               {(s.status === "ready" || s.status === "blocked") && (
                 <button className="af-btn af-btn--gold-bright af-btn--lg af-btn--block" disabled={busy} onClick={() => timer("start")}>
-                  <Icon name="play" size={18} /> Démarrer l&apos;étape
+                  <Icon name="play" size={18} /> {t("Démarrer l'étape")}
                 </button>
               )}
               {s.status === "waiting" && (
                 <button className="af-btn af-btn--outline-white af-btn--lg af-btn--block" disabled>
-                  <Icon name="lock" size={18} /> Pas encore disponible
+                  <Icon name="lock" size={18} /> {t("Pas encore disponible")}
                 </button>
               )}
               {s.status === "running" && (
                 <button className="af-btn af-btn--outline-white af-btn--lg af-btn--block" disabled={busy} onClick={() => timer("pause", "pause")}>
-                  <Icon name="pause" size={18} /> Mettre en pause
+                  <Icon name="pause" size={18} /> {t("Mettre en pause")}
                 </button>
               )}
               {s.status === "paused" && (
                 <button className="af-btn af-btn--white af-btn--lg af-btn--block" disabled={busy} onClick={() => timer("resume")}>
-                  <Icon name="play" size={18} /> Reprendre
+                  <Icon name="play" size={18} /> {t("Reprendre")}
                 </button>
               )}
               {live && (
                 <button className="af-btn af-btn--gold-bright af-btn--lg af-btn--block" disabled={busy} onClick={() => timer("finish")}>
-                  <Icon name="check" size={18} stroke={3} /> Terminer l&apos;étape
+                  <Icon name="check" size={18} stroke={3} /> {t("Terminer l'étape")}
                 </button>
               )}
               {!s.crmBlocked && (s.status === "ready" || live) && (
                 <button className="af-btn af-btn--outline-white af-btn--block" disabled={busy} onClick={() => timer("block")}>
-                  <Icon name="lock" size={16} /> Bloquer · sous-traitance
+                  <Icon name="lock" size={16} /> {t("Bloquer · sous-traitance")}
                 </button>
               )}
               {s.status === "done" && (
                 <button className="af-btn af-btn--outline-white af-btn--lg af-btn--block" disabled={busy} onClick={() => timer("reopen")}>
-                  <Icon name="refresh" size={18} /> Rouvrir
+                  <Icon name="refresh" size={18} /> {t("Rouvrir")}
                 </button>
               )}
             </div>
@@ -237,7 +240,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
                   flexWrap: "wrap",
                 }}
               >
-                <span style={{ fontSize: 15, fontWeight: 600 }}>Pourquoi cette pause ?</span>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>{t("Pourquoi cette pause ?")}</span>
                 {PAUSE_REASONS.map((r) => {
                   const on = (s.run?.pauseReason ?? "pause") === r.key;
                   return (
@@ -253,7 +256,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
                           : { background: "transparent", color: "#fff", borderColor: "rgba(255,255,255,.5)" }
                       }
                     >
-                      {r.label}
+                      {t(r.label)}
                     </button>
                   );
                 })}
@@ -264,27 +267,27 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
           {/* C. Modèle à réaliser */}
           <section className="af-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div>
-              <h2 className="af-h2">Modèle à réaliser</h2>
+              <h2 className="af-h2">{t("Modèle à réaliser")}</h2>
               <p className="af-sub" style={{ marginTop: 2 }}>
                 {bag.sku ? (
                   <>
                     {bag.sku}
                     {bag.edition ? ` · ${bag.edition}` : ""}
-                    {specLine(bag) ? ` · ${specLine(bag)}` : ""} — appuie sur une photo pour l&apos;agrandir.
+                    {specLine(bag) ? ` · ${specLine(bag)}` : ""} {t("— appuie sur une photo pour l'agrandir.")}
                   </>
                 ) : (
-                  "Aucun code PK attribué à ce sac pour l'instant."
+                  t("Aucun code PK attribué à ce sac pour l'instant.")
                 )}
               </p>
             </div>
             {s.subcontractNote && (
               <div className="af-callout">
-                <strong>Sous-traitance :</strong> {s.subcontractNote}
+                <strong>{t("Sous-traitance :")}</strong> {s.subcontractNote}
               </div>
             )}
             {s.crmNote && (
               <div className="af-callout">
-                <strong>Note de l&apos;étape :</strong> {s.crmNote}
+                <strong>{t("Note de l'étape :")}</strong> {s.crmNote}
               </div>
             )}
             <ModelPhotos front={bag.photoFront} back={bag.photoBack} />
@@ -295,7 +298,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
         <aside className="af-col-side">
           <section className="af-card">
             <h2 className="af-h2" style={{ fontSize: 18, marginBottom: 6 }}>
-              {ATELIER_PHASE_SHORT[s.phase]}
+              {t(ATELIER_PHASE_SHORT[s.phase])}
             </h2>
             {samePhase.map((x) => {
               const here = x.id === stageId;
@@ -317,43 +320,43 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
               );
             })}
             <Link href={`/atelier/${bagId}`} className="af-btn af-btn--ghost" style={{ marginTop: 8, paddingLeft: 0 }}>
-              Toutes les étapes du sac
+              {t("Toutes les étapes du sac")}
             </Link>
           </section>
 
           <section className="af-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <h2 className="af-h2" style={{ fontSize: 18 }}>
-              Note
+              {t("Note")}
             </h2>
             <label htmlFor="af-note" className="af-meta">
-              Pour la personne qui reprend cette étape
+              {t("Pour la personne qui reprend cette étape")}
             </label>
             <textarea
               id="af-note"
               className="af-textarea"
               value={note}
               disabled={!s.run}
-              placeholder={s.run ? "Tout ce qu'il faut savoir pour la suite" : "Démarre l'étape pour ajouter une note"}
+              placeholder={s.run ? t("Tout ce qu'il faut savoir pour la suite") : t("Démarre l'étape pour ajouter une note")}
               onChange={(e) => setNote(e.target.value)}
               onBlur={() => note !== serverNote && saveNote()}
             />
             {noteSaved && (
               <span className="af-meta" style={{ color: "var(--ok)" }}>
-                Enregistrée
+                {t("Enregistrée")}
               </span>
             )}
           </section>
 
           <section className="af-card">
             <h2 className="af-h2" style={{ fontSize: 18, marginBottom: 8 }}>
-              Activité
+              {t("Activité")}
             </h2>
-            {view.activity.length === 0 && <p className="af-meta">Rien pour l&apos;instant.</p>}
+            {view.activity.length === 0 && <p className="af-meta">{t("Rien pour l'instant.")}</p>}
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {view.activity.map((a, i) => (
                 <li key={i} style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line-soft)", fontSize: 14 }}>
                   <span className="af-meta" style={{ width: 52, flexShrink: 0 }}>
-                    {timeOf(a.at)}
+                    {timeOf(a.at, intlTag)}
                   </span>
                   <span style={{ color: a.tone === "ok" ? "var(--ok)" : a.tone === "warn" ? "var(--warn)" : "var(--ink)" }}>{a.text}</span>
                 </li>
@@ -363,7 +366,7 @@ export default function StageScreen({ initial }: { initial: StageDetailView }) {
 
           {target != null && (
             <p className="af-meta" style={{ margin: 0 }}>
-              Objectif de l&apos;étape : {fmtHm(target)}. Les pauses ne sont pas comptées.
+              {t("Objectif de l'étape :")} {fmtHm(target)}{t(". Les pauses ne sont pas comptées.")}
             </p>
           )}
         </aside>

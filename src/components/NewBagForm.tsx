@@ -8,6 +8,7 @@ import { FormRow, Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { PhotoPickerInline } from "@/components/PhotoPickerInline";
 import type { BagModel, Supplier } from "@/types/database";
+import { useT } from "@/lib/i18n/client";
 
 type ModelWithBrand = BagModel & { brands: { name: string } | null };
 
@@ -31,6 +32,7 @@ export function NewBagForm({
   suppliers: Supplier[];
   skuOptions: { sku: string; edition: string | null }[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export function NewBagForm({
       const result = await createBag(fd);
 
       if (result.error || !result.id) {
-        setFormError(result.error ?? "Une erreur est survenue.");
+        setFormError(result.error ?? t("Une erreur est survenue."));
         return;
       }
 
@@ -89,7 +91,7 @@ export function NewBagForm({
         return;
       }
 
-      router.push(`/bags/${result.id}?saved=${encodeURIComponent("Sac cree")}`);
+      router.push(`/bags/${result.id}?saved=${encodeURIComponent(t("Sac cree"))}`);
     });
   }
 
@@ -104,12 +106,11 @@ export function NewBagForm({
   if (pendingBagId) {
     return (
       <div className="card space-y-4 rounded-sm p-6">
-        <p className="text-sm text-paper/80">Le sac a été créé.</p>
-        {skuWarning && <p className="text-sm text-red-400">SKU : {skuWarning}</p>}
+        <p className="text-sm text-paper/80">{t("Le sac a été créé.")}</p>
+        {skuWarning && <p className="text-sm text-red-400">{t("SKU :")} {skuWarning}</p>}
         {matchingOrders.length > 0 && (
           <p className="text-sm text-paper/80">
-            Une ou plusieurs commandes en attente correspondent à ce modèle (« Sac à commander »)
-            — veux-tu relier ce sac à l&apos;une d&apos;elles ?
+            {t("Une ou plusieurs commandes en attente correspondent à ce modèle (« Sac à commander ») — veux-tu relier ce sac à l'une d'elles ?")}
           </p>
         )}
         <div className="space-y-2">
@@ -117,7 +118,7 @@ export function NewBagForm({
             <div key={o.id} className="flex items-center justify-between rounded-sm border border-line/60 px-3 py-2">
               <span className="text-sm text-paper/70">{o.order_name}</span>
               <Button type="button" disabled={isPending} onClick={() => handleLink(o.id)}>
-                Relier cette commande
+                {t("Relier cette commande")}
               </Button>
             </div>
           ))}
@@ -128,7 +129,7 @@ export function NewBagForm({
           disabled={isPending}
           onClick={() => router.push(`/bags/${pendingBagId}`)}
         >
-          Ignorer et voir la fiche du sac
+          {t("Ignorer et voir la fiche du sac")}
         </Button>
       </div>
     );
@@ -137,19 +138,16 @@ export function NewBagForm({
   return (
     <form onSubmit={handleSubmit} className="card space-y-6 rounded-sm p-6">
       <p className="text-xs text-paper/40">
-        Tous les champs ci-dessous sont obligatoires (sauf le SKU PK, l&apos;année de fabrication,
-        la photo et le lien Drive).
-        Le n° de série PK est généré automatiquement. Le SKU PK et les autres informations
-        (notes...) pourront être complétés plus tard depuis la fiche du sac.
+        {t("Tous les champs ci-dessous sont obligatoires (sauf le SKU PK, l'année de fabrication, la photo et le lien Drive). Le n° de série PK est généré automatiquement. Le SKU PK et les autres informations (notes...) pourront être complétés plus tard depuis la fiche du sac.")}
       </p>
 
-      {formError && <p className="text-sm text-red-400">Erreur : {formError}</p>}
+      {formError && <p className="text-sm text-red-400">{t("Erreur :")} {formError}</p>}
 
-      <FormRow label="N° de série (auto-généré à la création)">
+      <FormRow label={t("N° de série (auto-généré à la création)")}>
         <Input value={`PK${serialPreviewPrefix()}···`} disabled />
       </FormRow>
 
-      <FormRow label="Modèle">
+      <FormRow label={t("Modèle")}>
         <Select name="model_id" required value={modelId} onChange={(e) => setModelId(e.target.value)}>
           <option value="">—</option>
           {models.map((m) => (
@@ -160,13 +158,13 @@ export function NewBagForm({
         </Select>
       </FormRow>
 
-      <FormRow label="SKU PK a attribuer (optionnel)">
+      <FormRow label={t("SKU PK a attribuer (optionnel)")}>
         <Input
           name="sku"
           list="new-bag-sku-options"
           value={skuInput}
           onChange={(e) => setSkuInput(e.target.value)}
-          placeholder="PKPOP35 — laisser vide si pas encore connu"
+          placeholder={t("PKPOP35 — laisser vide si pas encore connu")}
         />
         <datalist id="new-bag-sku-options">
           {skuOptions.map((o) => (
@@ -174,14 +172,12 @@ export function NewBagForm({
           ))}
         </datalist>
         <p className="mt-1 text-xs text-paper/40">
-          Si renseigne, le sac devient directement un produit fini avec ses etapes de fabrication.
-          Sinon il reste en pieces detachees, en attente, et le SKU PK pourra etre attribue plus tard
-          depuis sa fiche.
+          {t("Si renseigne, le sac devient directement un produit fini avec ses etapes de fabrication. Sinon il reste en pieces detachees, en attente, et le SKU PK pourra etre attribue plus tard depuis sa fiche.")}
         </p>
       </FormRow>
 
       <div className="grid grid-cols-2 gap-4">
-        <FormRow label="Fournisseur">
+        <FormRow label={t("Fournisseur")}>
           <Select
             name="supplier_id"
             required
@@ -196,19 +192,19 @@ export function NewBagForm({
             ))}
           </Select>
         </FormRow>
-        <FormRow label="SKU Fournisseur">
+        <FormRow label={t("SKU Fournisseur")}>
           <Input
             name="auth_number_supplier"
             required
             value={authNumber}
             onChange={(e) => setAuthNumber(e.target.value)}
-            placeholder="ARI3956"
+            placeholder={t("ARI3956")}
           />
         </FormRow>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <FormRow label="Date de réception">
+        <FormRow label={t("Date de réception")}>
           <Input
             type="date"
             name="received_date"
@@ -217,7 +213,7 @@ export function NewBagForm({
             onChange={(e) => setReceivedDate(e.target.value)}
           />
         </FormRow>
-        <FormRow label="N° de facture fournisseur">
+        <FormRow label={t("N° de facture fournisseur")}>
           <Input
             name="invoice_number"
             required
@@ -233,7 +229,7 @@ export function NewBagForm({
         decalait les champs), et la distinction avec la date de reception
         et la fabrication en atelier doit rester evidente.
       */}
-      <FormRow label="Année de fabrication d'origine (LV / Hermès) — optionnel">
+      <FormRow label={t("Année de fabrication d'origine (LV / Hermès) — optionnel")}>
         <Input
           type="number"
           name="factory_year"
@@ -241,12 +237,11 @@ export function NewBagForm({
           min={1800}
           max={2100}
           step={1}
-          placeholder="ex : 2019"
+          placeholder={t("ex : 2019")}
           className="sm:w-48"
         />
         <p className="mt-1 text-xs text-paper/40">
-          Année initiale de fabrication du sac par la maison (Louis Vuitton ou Hermès) — pas la date
-          de réception, ni la fabrication en atelier.
+          {t("Année initiale de fabrication du sac par la maison (Louis Vuitton ou Hermès) — pas la date de réception, ni la fabrication en atelier.")}
         </p>
       </FormRow>
 
@@ -260,7 +255,7 @@ export function NewBagForm({
             onChange={(e) => setSizeOk(e.target.checked)}
             className="accent-gold"
           />
-          Taille conforme (OK)
+          {t("Taille conforme (OK)")}
         </label>
         <label className="flex items-center gap-2 text-sm text-paper/70">
           <input
@@ -271,22 +266,22 @@ export function NewBagForm({
             onChange={(e) => setCanvasOk(e.target.checked)}
             className="accent-gold"
           />
-          Toile conforme (OK)
+          {t("Toile conforme (OK)")}
         </label>
       </div>
 
-      <FormRow label="Photo (optionnel)">
+      <FormRow label={t("Photo (optionnel)")}>
         <PhotoPickerInline onChange={setPhotoFile} />
-        <p className="mb-1 mt-3 text-xs text-paper/40">ou un lien vers le Drive de la société</p>
+        <p className="mb-1 mt-3 text-xs text-paper/40">{t("ou un lien vers le Drive de la société")}</p>
         <Input
           type="url"
           name="photos_link"
-          placeholder="https://drive.google.com/…"
+          placeholder={t("https://drive.google.com/…")}
         />
       </FormRow>
 
       <Button type="submit" disabled={!canSubmit || isPending}>
-        {isPending ? "Création…" : "Créer le sac"}
+        {isPending ? t("Création…") : t("Créer le sac")}
       </Button>
     </form>
   );

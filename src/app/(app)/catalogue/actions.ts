@@ -18,6 +18,7 @@ import {
 import { COMMERCIAL_EDITIONS, isExecutionKey } from "@/lib/execution";
 import { isAllowedSiteImage, siteImportUrl } from "@/lib/sitephotos";
 import type { StagePhase } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -95,7 +96,7 @@ export async function createCustomStep(
   const phase: StagePhase = "manufacturing";
   const supabase = createClient();
   const cleanName = name.trim();
-  if (!cleanName) return { error: "Le nom de l'etape est obligatoire" };
+  if (!cleanName) return { error: t("Le nom de l'etape est obligatoire") };
 
   const baseCode = cleanName
     .toUpperCase()
@@ -176,10 +177,10 @@ export async function createSkuCatalogBatch(formData: FormData): Promise<void> {
   const supabase = createClient();
 
   const design = normalizeDesign(String(formData.get("design") ?? ""));
-  if (!design) failNewSku("L'acronyme du design est obligatoire (lettres et chiffres uniquement).");
+  if (!design) failNewSku(t("L'acronyme du design est obligatoire (lettres et chiffres uniquement)."));
 
   const modelIds = formData.getAll("model_ids").map(String).filter(Boolean);
-  if (modelIds.length === 0) failNewSku("Coche au moins un modele de sac.");
+  if (modelIds.length === 0) failNewSku(t("Coche au moins un modele de sac."));
 
   const colorCodes = formData.getAll("colors").map(String).filter(isSkuColorCode);
 
@@ -202,7 +203,7 @@ export async function createSkuCatalogBatch(formData: FormData): Promise<void> {
     });
 
   const withoutSize = models.find((m) => !sizeCode(m.baseSize));
-  if (withoutSize) failNewSku(`Le modele « ${withoutSize.label} » n'a pas de taille : impossible de construire son code PK.`);
+  if (withoutSize) failNewSku(t("Le modele « {label} » n'a pas de taille : impossible de construire son code PK.", { label: withoutSize.label }));
 
   const variants = generateSkuVariants(design, colorCodes, models);
 
@@ -212,7 +213,7 @@ export async function createSkuCatalogBatch(formData: FormData): Promise<void> {
   for (const v of variants) {
     const other = seen.get(v.sku);
     if (other) {
-      failNewSku(`Le code ${v.sku} serait cree deux fois (${other} et ${v.modelLabel}). Cree ce design separement pour chacun de ces modeles.`);
+      failNewSku(t("Le code {sku} serait cree deux fois ({other} et {modelLabel}). Cree ce design separement pour chacun de ces modeles.", { sku: v.sku, other, modelLabel: v.modelLabel }));
     }
     seen.set(v.sku, v.modelLabel);
   }
@@ -228,7 +229,7 @@ export async function createSkuCatalogBatch(formData: FormData): Promise<void> {
 
   const existing = new Set((existingRows ?? []).map((r) => r.sku as string));
   const toCreate = variants.filter((v) => !existing.has(v.sku));
-  if (toCreate.length === 0) failNewSku("Tous ces codes PK existent deja dans le catalogue.");
+  if (toCreate.length === 0) failNewSku(t("Tous ces codes PK existent deja dans le catalogue."));
 
   const steps = readSteps(formData);
   const edition = str(formData, "edition");
@@ -253,19 +254,19 @@ export async function createSkuCatalogBatch(formData: FormData): Promise<void> {
   if (error) {
     failNewSku(
       /design_name/.test(error.message)
-        ? MIGRATION_0036_MESSAGE
+        ? t(MIGRATION_0036_MESSAGE)
         : /execution|commercial_edition|max_units/.test(error.message)
-        ? MIGRATION_0035_MESSAGE
+        ? t(MIGRATION_0035_MESSAGE)
         : /design|color_code/.test(error.message)
-          ? "La migration 0029_fiches_design_catalogue.sql n'est pas encore appliquee dans Supabase : lance-la dans l'editeur SQL, puis reessaie."
+          ? t("La migration 0029_fiches_design_catalogue.sql n'est pas encore appliquee dans Supabase : lance-la dans l'editeur SQL, puis reessaie.")
           : error.message
     );
   }
 
   const skipped = variants.length - toCreate.length;
   const message =
-    `${toCreate.length} code${toCreate.length > 1 ? "s" : ""} PK cree${toCreate.length > 1 ? "s" : ""}` +
-    (skipped > 0 ? ` · ${skipped} deja existant${skipped > 1 ? "s" : ""} ignore${skipped > 1 ? "s" : ""}` : "");
+    `${toCreate.length} ${toCreate.length > 1 ? t("codes PK crees") : t("code PK cree")}` +
+    (skipped > 0 ? ` · ${skipped} ${skipped > 1 ? t("deja existants ignores") : t("deja existant ignore")}` : "");
 
   revalidatePath("/catalogue");
   redirect(`/catalogue?q=${encodeURIComponent(`PK${design}`)}&saved=${encodeURIComponent(message)}`);
@@ -285,14 +286,14 @@ export async function renameSkuDesign(formData: FormData): Promise<void> {
   }
 
   const newDesign = normalizeDesign(String(formData.get("new_design") ?? ""));
-  if (!newDesign) fail("L'acronyme est obligatoire (lettres et chiffres uniquement).");
-  if (newDesign === design) fail("C'est deja l'acronyme actuel.");
+  if (!newDesign) fail(t("L'acronyme est obligatoire (lettres et chiffres uniquement)."));
+  if (newDesign === design) fail(t("C'est deja l'acronyme actuel."));
 
   const { data, error } = await supabase.rpc("rename_sku_design", { p_old: design, p_new: newDesign });
   if (error) {
     fail(
       /rename_sku_design|schema cache|find the function/i.test(error.message)
-        ? "La migration 0030_renommer_design.sql n'est pas encore appliquee dans Supabase : lance-la dans l'editeur SQL, puis reessaie."
+        ? t("La migration 0030_renommer_design.sql n'est pas encore appliquee dans Supabase : lance-la dans l'editeur SQL, puis reessaie.")
         : error.message
     );
   }
@@ -300,7 +301,7 @@ export async function renameSkuDesign(formData: FormData): Promise<void> {
   const newUrl = `/catalogue/design/${encodeURIComponent(newDesign)}`;
   revalidatePath("/catalogue");
   revalidatePath(newUrl);
-  redirect(`${newUrl}?saved=${encodeURIComponent(typeof data === "string" ? data : "Acronyme renomme")}`);
+  redirect(`${newUrl}?saved=${encodeURIComponent(typeof data === "string" ? data : t("Acronyme renomme"))}`);
 }
 
 // Fiche d'un design existant : on coche des modeles et des couleurs, et on
@@ -323,8 +324,8 @@ export async function saveSkuDesign(formData: FormData): Promise<void> {
     .getAll("colors")
     .map(String)
     .filter((c) => c === COLOR_NONE || isSkuColorCode(c));
-  if (modelIds.length === 0) fail("Coche au moins un modele de sac.");
-  if (colorKeys.length === 0) fail("Coche au moins une couleur (ou « Sans couleur »).");
+  if (modelIds.length === 0) fail(t("Coche au moins un modele de sac."));
+  if (colorKeys.length === 0) fail(t("Coche au moins une couleur (ou « Sans couleur »)."));
 
   const [{ data: rowData }, { data: modelRows }] = await Promise.all([
     supabase.from("sku_catalog").select("*").eq("design", design).order("sku"),
@@ -447,7 +448,7 @@ export async function saveSkuDesign(formData: FormData): Promise<void> {
         if (front) payload.photo_path = front;
         if (back) payload.photo_path_back = back;
       } catch (e) {
-        fail(e instanceof Error ? e.message : "Envoi de la photo impossible.");
+        fail(e instanceof Error ? e.message : t("Envoi de la photo impossible."));
       }
       if (Object.keys(payload).length === 0) continue;
 
@@ -500,9 +501,9 @@ export async function saveSkuDesign(formData: FormData): Promise<void> {
     if (error) {
       fail(
         /design_name/.test(error.message)
-          ? MIGRATION_0036_MESSAGE
+          ? t(MIGRATION_0036_MESSAGE)
           : /execution|commercial_edition|max_units/.test(error.message)
-            ? MIGRATION_0035_MESSAGE
+            ? t(MIGRATION_0035_MESSAGE)
             : error.message
       );
     }
@@ -511,16 +512,16 @@ export async function saveSkuDesign(formData: FormData): Promise<void> {
 
   const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
   const parts: string[] = [];
-  if (plan.create.length > 0) parts.push(plural(plan.create.length, "code cree", "codes crees"));
-  if (lineSaved) parts.push("execution et edition enregistrees");
-  if (removed > 0) parts.push(plural(removed, "code supprime", "codes supprimes"));
-  if (photosSaved > 0) parts.push(plural(photosSaved, "photo enregistree", "photos enregistrees"));
-  if (recipesSaved > 0) parts.push(plural(recipesSaved, "recette enregistree", "recettes enregistrees"));
-  if (blocked > 0) parts.push(plural(blocked, "code garde (utilise par des sacs)", "codes gardes (utilises par des sacs)"));
+  if (plan.create.length > 0) parts.push(plural(plan.create.length, t("code cree"), t("codes crees")));
+  if (lineSaved) parts.push(t("execution et edition enregistrees"));
+  if (removed > 0) parts.push(plural(removed, t("code supprime"), t("codes supprimes")));
+  if (photosSaved > 0) parts.push(plural(photosSaved, t("photo enregistree"), t("photos enregistrees")));
+  if (recipesSaved > 0) parts.push(plural(recipesSaved, t("recette enregistree"), t("recettes enregistrees")));
+  if (blocked > 0) parts.push(plural(blocked, t("code garde (utilise par des sacs)"), t("codes gardes (utilises par des sacs)")));
   if (plan.conflicts.length > 0) {
-    parts.push(plural(plan.conflicts.length, "code deja existant ailleurs ignore", "codes deja existants ailleurs ignores"));
+    parts.push(plural(plan.conflicts.length, t("code deja existant ailleurs ignore"), t("codes deja existants ailleurs ignores")));
   }
-  const message = parts.length > 0 ? parts.join(" · ") : "Aucun changement";
+  const message = parts.length > 0 ? parts.join(" · ") : t("Aucun changement");
 
   revalidatePath("/catalogue");
   revalidatePath(ficheUrl);
@@ -542,7 +543,7 @@ export async function updateSkuCatalogEntry(sku: string, formData: FormData) {
   await supabase.from("sku_catalog").update(payload).eq("sku", sku);
   revalidatePath("/catalogue");
   revalidatePath(`/catalogue/${sku}`);
-  redirect(`/catalogue/${sku}?saved=${encodeURIComponent("Modifications enregistrees")}`);
+  redirect(`/catalogue/${sku}?saved=${encodeURIComponent(t("Modifications enregistrees"))}`);
 }
 
 export async function deleteSkuCatalogEntry(sku: string) {
@@ -562,24 +563,24 @@ export async function importSitePhoto(input: {
   skus: string[];
 }): Promise<{ ok?: true; error?: string }> {
   const profile = await getCurrentProfile();
-  if (profile?.role !== "admin" && profile?.role !== "atelier") return { error: "Action réservée à l'admin et à l'atelier." };
+  if (profile?.role !== "admin" && profile?.role !== "atelier") return { error: t("Action réservée à l'admin et à l'atelier.") };
 
-  if (typeof input?.src !== "string" || !isAllowedSiteImage(input.src)) return { error: "Image non autorisée." };
-  if (input.side !== "front" && input.side !== "back") return { error: "Côté de photo inconnu." };
+  if (typeof input?.src !== "string" || !isAllowedSiteImage(input.src)) return { error: t("Image non autorisée.") };
+  if (input.side !== "front" && input.side !== "back") return { error: t("Côté de photo inconnu.") };
   const skus = [...new Set((input.skus ?? []).filter((s) => typeof s === "string" && s.length > 0 && s.length < 80))].slice(0, 300);
-  if (skus.length === 0) return { error: "Aucun code à mettre à jour." };
+  if (skus.length === 0) return { error: t("Aucun code à mettre à jour.") };
 
   let res: Response;
   try {
     res = await fetch(siteImportUrl(input.src), { cache: "no-store", signal: AbortSignal.timeout(25_000) });
   } catch {
-    return { error: "Le site ne répond pas." };
+    return { error: t("Le site ne répond pas.") };
   }
-  if (!res.ok) return { error: `Téléchargement impossible (${res.status}).` };
+  if (!res.ok) return { error: t("Téléchargement impossible ({status}).", { status: res.status }) };
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-  if (!contentType.startsWith("image/")) return { error: "Le fichier reçu n'est pas une image." };
+  if (!contentType.startsWith("image/")) return { error: t("Le fichier reçu n'est pas une image.") };
   const bytes = await res.arrayBuffer();
-  if (bytes.byteLength === 0 || bytes.byteLength > 15 * 1024 * 1024) return { error: "Image vide ou trop lourde." };
+  if (bytes.byteLength === 0 || bytes.byteLength > 15 * 1024 * 1024) return { error: t("Image vide ou trop lourde.") };
 
   const base = decodeURIComponent(input.src.split("?")[0].split("/").pop() ?? "photo").replace(/\.[a-z0-9]+$/i, "");
   const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
@@ -595,6 +596,6 @@ export async function importSitePhoto(input: {
     .in("sku", skus)
     .select("sku");
   if (error) return { error: error.message };
-  if (!data || data.length === 0) return { error: "Aucun code mis à jour." };
+  if (!data || data.length === 0) return { error: t("Aucun code mis à jour.") };
   return { ok: true };
 }

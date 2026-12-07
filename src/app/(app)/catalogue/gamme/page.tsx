@@ -6,6 +6,7 @@ import { fetchAllRows, deriveDesign, fetchCollection } from "@/lib/catalogue";
 import { checkAvailability, describeAvailability } from "@/lib/collection";
 import { LINE_SHEET_BY_SKU, LINE_SHEET_CODES, codesOutsideLineSheet, lookalikeCode } from "@/lib/linesheet";
 import { checkRecipe, executionInfo, executionLabel, stepCodeLabel } from "@/lib/execution";
+import { t } from "@/lib/i18n/server";
 
 type Row = {
   sku: string;
@@ -53,13 +54,13 @@ export default async function GammePage() {
     if (!info) continue;
     const { missing: miss, unexpected } = checkRecipe(execution, Object.keys(r.steps ?? {}));
     const parts: string[] = [];
-    if (miss.length) parts.push(`manque ${miss.map(stepCodeLabel).join(", ")}`);
-    if (unexpected.length) parts.push(`en trop : ${unexpected.map(stepCodeLabel).join(", ")}`);
+    if (miss.length) parts.push(t("manque {steps}", { steps: miss.map((c) => t(stepCodeLabel(c))).join(", ") }));
+    if (unexpected.length) parts.push(t("en trop : {steps}", { steps: unexpected.map((c) => t(stepCodeLabel(c))).join(", ") }));
     if (parts.length === 0) continue;
     const design = r.design ?? deriveDesign(r.sku);
     const text = parts.join(" · ");
     const key = `${design}|${r.color_code ?? ""}|${text}`;
-    const gap = gaps.get(key) ?? { design, color: r.color_code, execution: info.label, text, codes: [] };
+    const gap = gaps.get(key) ?? { design, color: r.color_code, execution: t(info.label), text, codes: [] };
     gap.codes.push(r.sku);
     gaps.set(key, gap);
   }
@@ -102,7 +103,7 @@ export default async function GammePage() {
 
   const stat = (label: string, value: number | string, tone?: "warn") => (
     <div className="card rounded-sm p-4">
-      <p className="text-[11px] uppercase tracking-widest2 text-paper/45">{label}</p>
+      <p className="text-[11px] uppercase tracking-widest2 text-paper/45">{t(label)}</p>
       <p className={`mt-1 font-serif text-3xl ${tone === "warn" ? "text-gold" : "text-paper"}`}>{value}</p>
     </div>
   );
@@ -110,28 +111,26 @@ export default async function GammePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Catalogue"
-        title="Gamme 2027"
+        eyebrow={t("Catalogue")}
+        title={t("Gamme 2027")}
         action={
           <LinkButton href="/catalogue" variant="secondary">
-            ← Codes PK
+            {t("← Codes PK")}
           </LinkButton>
         }
       />
       <p className="-mt-4 mb-6 max-w-2xl text-sm text-paper/55">
-        Le line sheet 2027 (les codes présentés aux acheteurs) comparé au catalogue de l&apos;atelier. Lecture seule : rien
-        n&apos;est créé ni renommé depuis cette page.
+        {t("Le line sheet 2027 (les codes présentés aux acheteurs) comparé au catalogue de l'atelier. Lecture seule : rien n'est créé ni renommé depuis cette page.")}
       </p>
 
       {catalog.error && (
         <p className="mb-4 rounded-sm border border-danger bg-danger/5 px-3.5 py-2.5 text-xs text-danger">
-          Impossible de lire le catalogue : {catalog.error}
+          {t("Impossible de lire le catalogue :")} {catalog.error}
         </p>
       )}
       {!catalog.error && migrationMissing && (
         <p className="mb-4 rounded-sm border border-line bg-gold/5 px-3.5 py-2.5 text-xs text-paper/70">
-          La migration 0035_ligne_collection.sql n&apos;est pas encore appliquée dans Supabase : les exécutions viennent
-          alors du line sheet directement, et les plafonds ne s&apos;affichent pas.
+          {t("La migration 0035_ligne_collection.sql n'est pas encore appliquée dans Supabase : les exécutions viennent alors du line sheet directement, et les plafonds ne s'affichent pas.")}
         </p>
       )}
 
@@ -145,10 +144,9 @@ export default async function GammePage() {
 
       {collection.length > 0 && (
         <section className="mb-10">
-          <h2 className="mb-1 font-serif text-xl text-paper">Matrice des éditions et catalogue</h2>
+          <h2 className="mb-1 font-serif text-xl text-paper">{t("Matrice des éditions et catalogue")}</h2>
           <p className="mb-4 text-xs text-paper/55">
-            Pour chaque design de la collection, les modèles vendus comparés à ceux qui existent au catalogue. La matrice se
-            règle dans Réglages &gt; Collection ; les modèles manquants se créent depuis la fiche du design.
+            {t("Pour chaque design de la collection, les modèles vendus comparés à ceux qui existent au catalogue. La matrice se règle dans Réglages > Collection ; les modèles manquants se créent depuis la fiche du design.")}
           </p>
           <div className="card overflow-x-auto rounded-sm">
             <table className="w-full text-left text-sm">
@@ -160,14 +158,14 @@ export default async function GammePage() {
                     <td className="px-3 py-2 text-xs text-paper/55">{describeAvailability(design.availability)}</td>
                     <td className="px-3 py-2 text-xs">
                       {!present ? (
-                        <span className="text-gold">pas encore au catalogue</span>
+                        <span className="text-gold">{t("pas encore au catalogue")}</span>
                       ) : miss.length === 0 && extra.length === 0 ? (
-                        <span className="text-paper/60">✓ complet</span>
+                        <span className="text-paper/60">{t("✓ complet")}</span>
                       ) : (
                         <>
-                          {miss.length > 0 && <span className="text-gold">manque {miss.join(", ")}</span>}
+                          {miss.length > 0 && <span className="text-gold">{t("manque")} {miss.join(", ")}</span>}
                           {miss.length > 0 && extra.length > 0 && " · "}
-                          {extra.length > 0 && <span className="text-paper/55">en plus {extra.join(", ")}</span>}
+                          {extra.length > 0 && <span className="text-paper/55">{t("en plus")} {extra.join(", ")}</span>}
                         </>
                       )}
                     </td>
@@ -180,13 +178,12 @@ export default async function GammePage() {
       )}
 
       <section className="mb-10">
-        <h2 className="mb-1 font-serif text-xl text-paper">Codes manquants au catalogue</h2>
+        <h2 className="mb-1 font-serif text-xl text-paper">{t("Codes manquants au catalogue")}</h2>
         <p className="mb-4 text-xs text-paper/55">
-          Vendus dans le line sheet mais absents du CRM : impossible de leur attribuer un sac tant qu&apos;ils n&apos;existent
-          pas. Crée-les depuis « Nouveau design » (l&apos;exécution pré-remplit la recette).
+          {t("Vendus dans le line sheet mais absents du CRM : impossible de leur attribuer un sac tant qu'ils n'existent pas. Crée-les depuis « Nouveau design » (l'exécution pré-remplit la recette).")}
         </p>
         {missing.length === 0 ? (
-          <p className="text-sm text-paper/45">Aucun : tous les codes du line sheet existent.</p>
+          <p className="text-sm text-paper/45">{t("Aucun : tous les codes du line sheet existent.")}</p>
         ) : (
           [...missingByEdition].map(([edition, items]) => (
             <div key={edition} className="mb-5">
@@ -205,11 +202,11 @@ export default async function GammePage() {
                             {c.model} · {c.silhouette} {c.size}
                           </td>
                           <td className="px-3 py-2 text-paper/55">{c.color}</td>
-                          <td className="px-3 py-2 text-paper/55">{executionLabel(c.execution)}</td>
+                          <td className="px-3 py-2 text-paper/55">{t(executionLabel(c.execution))}</td>
                           <td className="px-3 py-2 text-xs text-gold">
                             {near && (
                               <Link href={`/catalogue/${encodeURIComponent(near)}`} className="hover:underline">
-                                proche de {near} (à vérifier)
+                                {t("proche de")} {near} {t("(à vérifier)")}
                               </Link>
                             )}
                           </td>
@@ -225,13 +222,12 @@ export default async function GammePage() {
       </section>
 
       <section className="mb-10">
-        <h2 className="mb-1 font-serif text-xl text-paper">Recettes qui ne correspondent pas à l&apos;exécution</h2>
+        <h2 className="mb-1 font-serif text-xl text-paper">{t("Recettes qui ne correspondent pas à l'exécution")}</h2>
         <p className="mb-4 text-xs text-paper/55">
-          Une étape attendue manque, ou une étape inattendue est cochée. Avertissement seulement : une recette peut être
-          voulue ainsi. Corrige-la depuis la fiche du design.
+          {t("Une étape attendue manque, ou une étape inattendue est cochée. Avertissement seulement : une recette peut être voulue ainsi. Corrige-la depuis la fiche du design.")}
         </p>
         {gapList.length === 0 ? (
-          <p className="text-sm text-paper/45">Aucun écart.</p>
+          <p className="text-sm text-paper/45">{t("Aucun écart.")}</p>
         ) : (
           <div className="card overflow-x-auto rounded-sm">
             <table className="w-full text-left text-sm">
@@ -243,14 +239,14 @@ export default async function GammePage() {
                         href={`/catalogue/design/${encodeURIComponent(g.design)}`}
                         className="text-paper/85 hover:text-gold"
                       >
-                        PK{g.design}
+                        {t("PK")}{g.design}
                       </Link>
                       {g.color && <span className="ml-1.5 text-xs text-paper/45">{g.color}</span>}
                     </td>
                     <td className="px-3 py-2 text-paper/55">{g.execution}</td>
                     <td className="px-3 py-2 text-gold">{g.text}</td>
                     <td className="px-3 py-2 text-xs text-paper/45">
-                      {g.codes.length} code{g.codes.length > 1 ? "s" : ""}
+                      {g.codes.length} {g.codes.length > 1 ? t("codes") : t("code")}
                     </td>
                   </tr>
                 ))}
@@ -262,9 +258,9 @@ export default async function GammePage() {
 
       {capped.length > 0 && (
         <section className="mb-10">
-          <h2 className="mb-1 font-serif text-xl text-paper">Plafonds de production</h2>
+          <h2 className="mb-1 font-serif text-xl text-paper">{t("Plafonds de production")}</h2>
           <p className="mb-4 text-xs text-paper/55">
-            Capsules et éditions limitées : au plafond, le code ne peut plus être attribué à un sac.
+            {t("Capsules et éditions limitées : au plafond, le code ne peut plus être attribué à un sac.")}
           </p>
           <div className="card overflow-x-auto rounded-sm">
             <table className="w-full text-left text-sm">
@@ -281,7 +277,7 @@ export default async function GammePage() {
                       </td>
                       <td className={`px-3 py-2 ${full ? "text-gold" : "text-paper/65"}`}>
                         {n} / {r.max_units}
-                        {full ? " · complet" : ""}
+                        {full ? (" · " + t("complet")) : ""}
                       </td>
                     </tr>
                   );
@@ -293,13 +289,13 @@ export default async function GammePage() {
       )}
 
       <section className="mb-10">
-        <h2 className="mb-1 font-serif text-xl text-paper">Au catalogue, hors line sheet</h2>
+        <h2 className="mb-1 font-serif text-xl text-paper">{t("Au catalogue, hors line sheet")}</h2>
         <p className="mb-3 text-xs text-paper/55">
-          {outside.length} code{outside.length > 1 ? "s" : ""} (anciens codes, archives, essais). Information : rien à corriger.
+          {outside.length} {outside.length > 1 ? t("codes") : t("code")} {t("(anciens codes, archives, essais). Information : rien à corriger.")}
         </p>
         {outside.length > 0 && (
           <details className="card rounded-sm p-3">
-            <summary className="cursor-pointer text-xs text-paper/60">Voir la liste</summary>
+            <summary className="cursor-pointer text-xs text-paper/60">{t("Voir la liste")}</summary>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {outside.map((sku) => (
                 <Link

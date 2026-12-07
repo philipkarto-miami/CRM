@@ -4,8 +4,10 @@ import { useTransition } from "react";
 import { updateUserRole } from "@/app/(app)/settings/actions";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { UserRole } from "@/types/database";
+import { useT } from "@/lib/i18n/client";
 
 export function RoleSelect({ profileId, role }: { profileId: string; role: UserRole }) {
+  const t = useT();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -17,7 +19,7 @@ export function RoleSelect({ profileId, role }: { profileId: string; role: UserR
     >
       {Object.entries(ROLE_LABELS).map(([value, label]) => (
         <option key={value} value={value}>
-          {label}
+          {t(label)}
         </option>
       ))}
     </select>

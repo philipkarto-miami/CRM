@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { buildBagView, loadBagContext, serverNow } from "@/lib/atelier/server";
 import StagesScreen from "./StagesScreen";
+import { t } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,10 @@ export default async function AtelierBagPage({ params }: { params: { bagId: stri
   if (error || !ctx) {
     return (
       <div className="af-card" style={{ textAlign: "center", padding: 40 }}>
-        <p className="af-h2">{error ? "Impossible d'ouvrir ce sac" : "Sac introuvable"}</p>
-        <p className="af-sub">{error ?? "Ce sac n'existe plus ou n'est pas à l'atelier."}</p>
+        <p className="af-h2">{error ? t("Impossible d'ouvrir ce sac") : t("Sac introuvable")}</p>
+        <p className="af-sub">{error ?? t("Ce sac n'existe plus ou n'est pas à l'atelier.")}</p>
         <Link href="/production" className="af-btn af-btn--primary" style={{ marginTop: 16 }}>
-          Retour à l'atelier
+          {t("Retour à l'atelier")}
         </Link>
       </div>
     );

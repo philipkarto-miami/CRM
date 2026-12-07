@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/PageHeader";
 import { NewBagForm } from "@/components/NewBagForm";
 import type { BagModel, Supplier } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 export default async function NewBagPage() {
   const supabase = createClient();
@@ -13,7 +14,7 @@ export default async function NewBagPage() {
 
   return (
     <div className="max-w-2xl">
-      <PageHeader eyebrow="Stock" title="Nouveau sac" />
+      <PageHeader eyebrow={t("Stock")} title={t("Nouveau sac")} />
 
       <NewBagForm
         models={(models as (BagModel & { brands: { name: string } | null })[]) ?? []}

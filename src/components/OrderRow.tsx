@@ -7,6 +7,7 @@ import { PAYMENT_STATUS_LABELS, PHASE_LABELS } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import type { Order, StagePhase } from "@/types/database";
+import { useIntlTag, useT } from "@/lib/i18n/client";
 
 export function OrderRow({
   order,
@@ -23,6 +24,8 @@ export function OrderRow({
   matchingBags: { id: string; serial_number: string; model_label: string }[];
   customerName: string;
 }) {
+  const t = useT();
+  const intlTag = useIntlTag();
   const [isPending, startTransition] = useTransition();
   const [linkError, setLinkError] = useState<string | null>(null);
 
@@ -61,7 +64,7 @@ export function OrderRow({
       <td className="px-4 py-3 text-paper/60">
         {bagLabel ?? (
           <span>
-            <span className="text-paper/40">Souhaite : </span>
+            <span className="text-paper/40">{t("Souhaite :")} </span>
             {desiredModelLabel ?? "-"}
             {matchingBags.length > 0 && (
               <span className="ml-2 space-x-1">
@@ -72,7 +75,7 @@ export function OrderRow({
                     onClick={() => link(b.id)}
                     className="rounded-sm border border-gold/40 px-2 py-0.5 text-xs text-gold hover:bg-gold/10"
                   >
-                    Relier {b.serial_number}
+                    {t("Relier")} {b.serial_number}
                   </button>
                 ))}
               </span>
@@ -84,11 +87,11 @@ export function OrderRow({
       <td className="px-4 py-3 text-paper/60">{customerName}</td>
       <td className="px-4 py-3">
         {order.status === "annule" ? (
-          <Badge tone="red">Annulee</Badge>
+          <Badge tone="red">{t("Annulee")}</Badge>
         ) : bagPhase ? (
-          <Badge tone="gold">{PHASE_LABELS[bagPhase]}</Badge>
+          <Badge tone="gold">{t(PHASE_LABELS[bagPhase])}</Badge>
         ) : (
-          <span className="text-xs text-paper/45">En attente de sac</span>
+          <span className="text-xs text-paper/45">{t("En attente de sac")}</span>
         )}
       </td>
       <td className="px-4 py-3">
@@ -100,12 +103,12 @@ export function OrderRow({
         >
           {Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
       </td>
-      <td className="px-4 py-3 text-paper/60">{formatDate(order.order_date)}</td>
+      <td className="px-4 py-3 text-paper/60">{formatDate(order.order_date, intlTag)}</td>
       <td className="px-4 py-3 text-right">
         <div className="flex items-center justify-end gap-3">
           {order.status !== "annule" && (
@@ -113,7 +116,7 @@ export function OrderRow({
               onClick={() => {
                 if (
                   window.confirm(
-                    `Annuler la commande "${order.order_name}" ? Le sac rattache redeviendra disponible.`
+                    t("Annuler la commande \"{order_name}\" ? Le sac rattache redeviendra disponible.", { order_name: order.order_name })
                   )
                 ) {
                   startTransition(() => cancelOrder(order.id));
@@ -121,18 +124,18 @@ export function OrderRow({
               }}
               className="text-xs text-paper/50 hover:underline"
             >
-              Annuler
+              {t("Annuler")}
             </button>
           )}
           <button
             onClick={() => {
-              if (window.confirm(`Supprimer la commande "${order.order_name}" ? Cette action est definitive.`)) {
+              if (window.confirm(t("Supprimer la commande \"{order_name}\" ? Cette action est definitive.", { order_name: order.order_name }))) {
                 startTransition(() => deleteOrder(order.id));
               }
             }}
             className="text-xs text-danger hover:underline"
           >
-            Supprimer
+            {t("Supprimer")}
           </button>
         </div>
       </td>

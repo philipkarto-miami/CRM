@@ -3,8 +3,10 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 export function PhotoPickerInline({ onChange }: { onChange: (file: File | null) => void }) {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -27,7 +29,7 @@ export function PhotoPickerInline({ onChange }: { onChange: (file: File | null) 
       }
       setStreaming(true);
     } catch {
-      setError("Impossible d'accéder à la caméra. Vérifie les autorisations du navigateur.");
+      setError(t("Impossible d'accéder à la caméra. Vérifie les autorisations du navigateur."));
     }
   }
 
@@ -66,14 +68,14 @@ export function PhotoPickerInline({ onChange }: { onChange: (file: File | null) 
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()}>
-          Choisir un fichier
+          {t("Choisir un fichier")}
         </Button>
         <Button type="button" variant="secondary" onClick={streaming ? stopWebcam : startWebcam}>
-          {streaming ? "Fermer la caméra" : "Utiliser la caméra"}
+          {streaming ? t("Fermer la caméra") : t("Utiliser la caméra")}
         </Button>
         {preview && (
           <Button type="button" variant="ghost" onClick={removePhoto}>
-            Retirer la photo
+            {t("Retirer la photo")}
           </Button>
         )}
       </div>
@@ -102,7 +104,7 @@ export function PhotoPickerInline({ onChange }: { onChange: (file: File | null) 
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video ref={videoRef} className="w-full rounded-sm bg-black" autoPlay muted playsInline />
         <Button type="button" onClick={capturePhoto}>
-          Capturer
+          {t("Capturer")}
         </Button>
       </div>
       <canvas ref={canvasRef} className="hidden" />

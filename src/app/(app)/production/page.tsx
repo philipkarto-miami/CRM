@@ -9,12 +9,13 @@ import { fetchDesignNames } from "@/lib/catalogue";
 import { designNameFor } from "@/lib/collection";
 import { cn } from "@/lib/utils";
 import type { Bag, BagStageProgress, ProductionStage } from "@/types/database";
+import { getIntlTag, t } from "@/lib/i18n/server";
 
 type Progress = BagStageProgress & { production_stages: ProductionStage };
 type BagWithProgress = Bag & { bag_stage_progress: Progress[] };
 
 function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(getIntlTag(), { day: "numeric", month: "short" }).format(new Date(value));
 }
 
 function daysBetween(fromISO: string, toISO: string) {
@@ -95,8 +96,8 @@ export default async function ProductionPage({
       deliveryShort: bag.delivery_date ? formatShortDate(bag.delivery_date) : null,
       doneInPhase,
       totalInPhase: currentPhaseProgress.length,
-      nextStepName: nextStep?.production_stages.name ?? null,
-      blockedStepName: blockedStep?.production_stages.name ?? null,
+      nextStepName: t(nextStep?.production_stages.name ?? null),
+      blockedStepName: t(blockedStep?.production_stages.name ?? null),
       blockedSubcontractNote: blockedStep?.subcontract_note ?? null,
     };
   });
@@ -120,7 +121,7 @@ export default async function ProductionPage({
 
   const columns: ProductionColumn[] = PHASE_ORDER.map((phase) => ({
     phase,
-    label: PHASE_LABELS[phase],
+    label: t(PHASE_LABELS[phase]),
     bags: filteredCards.filter((c) => c.phase === phase),
   }));
 
@@ -136,8 +137,8 @@ export default async function ProductionPage({
   return (
     <div>
       <PageHeader
-        eyebrow="Atelier"
-        title="Suivi de production"
+        eyebrow={t("Atelier")}
+        title={t("Suivi de production")}
         action={
           <div className="flex flex-wrap items-center gap-2.5">
             <form>
@@ -147,7 +148,7 @@ export default async function ProductionPage({
                 type="search"
                 name="q"
                 defaultValue={searchParams?.q ?? ""}
-                placeholder="N° série, modèle…"
+                placeholder={t("N° série, modèle…")}
                 className="input-base w-[220px] px-3 py-1.5 text-sm"
               />
             </form>
@@ -158,7 +159,7 @@ export default async function ProductionPage({
                 blockedActive ? "border-danger bg-danger/10 text-danger" : "border-danger text-danger"
               )}
             >
-              Bloqués · {blockedCount}
+              {t("Bloqués ·")} {blockedCount}
             </Link>
             <Link
               href={chipHref("late", lateActive)}
@@ -167,7 +168,7 @@ export default async function ProductionPage({
                 lateActive ? "border-gold bg-gold/10 text-gold" : "border-line text-paper/60"
               )}
             >
-              En retard · {lateCount}
+              {t("En retard ·")} {lateCount}
             </Link>
           </div>
         }

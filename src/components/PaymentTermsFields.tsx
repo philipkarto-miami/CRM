@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormRow, Input, Select } from "@/components/ui/Field";
 import type { PaymentTerms } from "@/types/database";
+import { useT } from "@/lib/i18n/client";
 
 // Champ "Conditions de paiement" d'un client pro : le pourcentage n'a de
 // sens que pour l'option "Partiel", donc masque sinon.
@@ -13,19 +14,20 @@ export function PaymentTermsFields({
   defaultTerms?: PaymentTerms;
   defaultPercent?: number | null;
 }) {
+  const t = useT();
   const [terms, setTerms] = useState<PaymentTerms>(defaultTerms);
 
   return (
     <>
-      <FormRow label="Conditions de paiement">
+      <FormRow label={t("Conditions de paiement")}>
         <Select name="payment_terms" value={terms} onChange={(e) => setTerms(e.target.value as PaymentTerms)}>
-          <option value="total">Paiement total (100% requis avant expedition)</option>
-          <option value="partiel">Paiement partiel (acompte)</option>
-          <option value="consignement">Consignement (sans avance)</option>
+          <option value="total">{t("Paiement total (100% requis avant expedition)")}</option>
+          <option value="partiel">{t("Paiement partiel (acompte)")}</option>
+          <option value="consignement">{t("Consignement (sans avance)")}</option>
         </Select>
       </FormRow>
       {terms === "partiel" && (
-        <FormRow label="Pourcentage d'acompte attendu (%)">
+        <FormRow label={t("Pourcentage d'acompte attendu (%)")}>
           <Input
             type="number"
             name="payment_terms_percent"

@@ -145,18 +145,24 @@ export const STEP_CODE_LABEL: Record<string, string> = {
 
 export const stepCodeLabel = (code: string) => STEP_CODE_LABEL[code] ?? code;
 
+// Traducteur optionnel : les libs restent utilisables cote client sans importer next/headers.
+type Translate = (key: string, params?: Record<string, string | number | null | undefined>) => string;
+const interpolate: Translate = (s, p) => (p ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(p[k] ?? "")) : s);
+
 // Phrases d'avertissement (vide = recette coherente).
 export function recipeWarnings(
   key: string | null | undefined,
   stepCodes: string[],
-  nameOf: (code: string) => string = stepCodeLabel
+  nameOf: (code: string) => string = stepCodeLabel,
+  tr: Translate = (s, p) => interpolate(s, p)
 ): string[] {
   const info = executionInfo(key);
   if (!info) return [];
   const { missing, unexpected } = checkRecipe(key, stepCodes);
   const warnings: string[] = [];
-  if (missing.length) warnings.push(`« ${info.label} » suppose : ${missing.map(nameOf).join(", ")}.`);
-  if (unexpected.length) warnings.push(`« ${info.label} » n'a normalement pas : ${unexpected.map(nameOf).join(", ")}.`);
+  const label = tr(info.label);
+  if (missing.length) warnings.push(tr("« {label} » suppose : {steps}.", { label, steps: missing.map(nameOf).join(", ") }));
+  if (unexpected.length) warnings.push(tr("« {label} » n'a normalement pas : {steps}.", { label, steps: unexpected.map(nameOf).join(", ") }));
   return warnings;
 }
 

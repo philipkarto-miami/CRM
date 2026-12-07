@@ -2,8 +2,10 @@
 
 import { useTransition } from "react";
 import { toggleStageActive, deleteStage } from "@/app/(app)/settings/actions";
+import { useT } from "@/lib/i18n/client";
 
 export function StageToggle({ stageId, isActive }: { stageId: string; isActive: boolean }) {
+  const t = useT();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -16,14 +18,14 @@ export function StageToggle({ stageId, isActive }: { stageId: string; isActive: 
           disabled={isPending}
           onChange={(e) => startTransition(() => toggleStageActive(stageId, e.target.checked))}
         />
-        Active
+        {t("Active")}
       </label>
       <button
         disabled={isPending}
         onClick={() => startTransition(() => deleteStage(stageId))}
         className="text-xs text-red-400 hover:underline"
       >
-        Supprimer
+        {t("Supprimer")}
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { t } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -17,11 +18,11 @@ export async function signIn(formData: FormData) {
     ]);
     if (error) {
       message = /fetch|network|timeout|abort/i.test(error.message)
-        ? "Base de donnees injoignable (le projet Supabase est peut-etre en pause)."
+        ? t("Base de donnees injoignable (le projet Supabase est peut-etre en pause).")
         : error.message;
     }
   } catch {
-    message = "Base de donnees injoignable (le projet Supabase est peut-etre en pause).";
+    message = t("Base de donnees injoignable (le projet Supabase est peut-etre en pause).");
   }
 
   if (message) {

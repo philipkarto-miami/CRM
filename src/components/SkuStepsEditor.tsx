@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Field";
 import { PHASE_LABELS, PHASE_ORDER } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { StagePhase } from "@/types/database";
+import { useT } from "@/lib/i18n/client";
 
 type StepOption = { code: string; name: string; phase: StagePhase };
 
@@ -32,6 +33,7 @@ export function SkuStepsEditor({
   // changement : permet a l'ecran de comparer la recette a l'execution du sac.
   onCodesChange?: (codes: string[]) => void;
 }) {
+  const t = useT();
   const [steps, setSteps] = useState<StepOption[]>(availableSteps);
 
   // Etapes cochees, dans l'ordre de fabrication (l'ordre de la liste = la
@@ -117,7 +119,7 @@ export function SkuStepsEditor({
     startTransition(async () => {
       const result = await createCustomStep(name);
       if (result.error || !result.code) {
-        setError(result.error ?? "Une erreur est survenue.");
+        setError(result.error ?? t("Une erreur est survenue."));
         return;
       }
       setSteps((prev) => [...prev, { code: result.code!, name, phase: "manufacturing" as StagePhase }]);
@@ -144,20 +146,19 @@ export function SkuStepsEditor({
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between">
-        <h3 className="font-serif text-lg text-paper">{title}</h3>
+        <h3 className="font-serif text-lg text-paper">{t(title)}</h3>
         <span className="text-xs text-paper/60">
-          {orderedCodes.length} etape{orderedCodes.length > 1 ? "s" : ""}
-          {subcontractedCount > 0 && ` · ${subcontractedCount} sous-traitee${subcontractedCount > 1 ? "s" : ""}`}
+          {orderedCodes.length} {orderedCodes.length > 1 ? t("etapes") : t("etape")}
+          {subcontractedCount > 0 && (" · " + t("{subcontractedCount} sous-{p2}", { subcontractedCount, p2: subcontractedCount > 1 ? t("traitees") : t("traitee") }))}
         </span>
       </div>
-      <p className="mb-1 text-xs text-paper/60">{description}</p>
+      <p className="mb-1 text-xs text-paper/60">{t(description)}</p>
       <p className="mb-3.5 text-xs text-paper/45">
-        Seules les etapes de la phase Fabrication se choisissent ici. Reception, desassemblage, controle qualite,
-        emballage, expedition et comptabilite sont fixes pour tous les sacs.
+        {t("Seules les etapes de la phase Fabrication se choisissent ici. Reception, desassemblage, controle qualite, emballage, expedition et comptabilite sont fixes pour tous les sacs.")}
       </p>
 
       {orderedCodes.length === 0 && (
-        <p className="mb-2 text-xs text-paper/40">Aucune etape selectionnee — ajoute-en depuis la recherche ci-dessous.</p>
+        <p className="mb-2 text-xs text-paper/40">{t("Aucune etape selectionnee — ajoute-en depuis la recherche ci-dessous.")}</p>
       )}
 
       <div className="rounded-sm border border-line">
@@ -193,10 +194,10 @@ export function SkuStepsEditor({
                   className="flex-1 text-left text-[13px] text-paper/85"
                 >
                   {step?.name ?? code}
-                  {notes[code] && <span className="ml-1.5 text-xs text-paper/45">· note : « {notes[code]} »</span>}
+                  {notes[code] && <span className="ml-1.5 text-xs text-paper/45">{t("· note : «")} {notes[code]} »</span>}
                   {isSubcontract && (
                     <span className="ml-1.5 rounded-full border border-gold/40 px-2 py-0.5 text-[10px] uppercase tracking-wide text-gold">
-                      Sous-traitee
+                      {t("Sous-traitee")}
                     </span>
                   )}
                 </button>
@@ -217,7 +218,7 @@ export function SkuStepsEditor({
                       setNotes((prev) => ({ ...prev, [code]: e.target.value }));
                       onDirty?.();
                     }}
-                    placeholder="Note (ex: motif Popeye babord, sous-traite 3 & 6)"
+                    placeholder={t("Note (ex: motif Popeye babord, sous-traite 3 & 6)")}
                     className="w-full text-xs"
                   />
                 </div>
@@ -233,7 +234,7 @@ export function SkuStepsEditor({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ajouter une etape — taper pour chercher…"
+            placeholder={t("Ajouter une etape — taper pour chercher…")}
             className="flex-1 bg-transparent text-paper outline-none placeholder:text-paper/45"
           />
         </div>
@@ -243,7 +244,7 @@ export function SkuStepsEditor({
             {matchesByPhase.map((group) => (
               <div key={group.phase}>
                 <div className="border-b border-line/60 px-3 py-1.5 text-[10px] uppercase tracking-widest2 text-paper/45">
-                  {PHASE_LABELS[group.phase]}
+                  {t(PHASE_LABELS[group.phase])}
                 </div>
                 {group.items.map((item) => (
                   <button
@@ -253,7 +254,7 @@ export function SkuStepsEditor({
                     className="flex w-full items-center justify-between border-t border-line/60 px-3 py-2 text-left text-[13px] text-paper/80 first:border-t-0 hover:bg-gold/[0.06]"
                   >
                     <span>{highlight(item.name)}</span>
-                    <span className="text-[11px] text-paper/45">↵ ajouter</span>
+                    <span className="text-[11px] text-paper/45">{t("↵ ajouter")}</span>
                   </button>
                 ))}
               </div>
@@ -267,8 +268,8 @@ export function SkuStepsEditor({
                   className="w-full text-left text-xs text-gold"
                 >
                   {isPending
-                    ? "Creation…"
-                    : `+ Creer l'etape de fabrication « ${query.trim()} » (disponible pour tous les SKU)`}
+                    ? t("Creation…")
+                    : t("+ Creer l'etape de fabrication « {p1} » (disponible pour tous les SKU)", { p1: query.trim() })}
                 </button>
               </div>
             )}
@@ -277,8 +278,7 @@ export function SkuStepsEditor({
       </div>
       {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
       <p className="mt-2.5 text-xs text-paper/55">
-        Note et sous-traitance se regardent en depliant chaque ligne. La creation d&apos;une etape inedite passe par
-        cette meme recherche.
+        {t("Note et sous-traitance se regardent en depliant chaque ligne. La creation d'une etape inedite passe par cette meme recherche.")}
       </p>
     </div>
   );

@@ -11,6 +11,7 @@ import { COUNTRIES } from "@/lib/countries";
 import { PAYMENT_STATUS_LABELS, PAYMENT_TERMS_LABELS } from "@/lib/constants";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import type { Customer, Order } from "@/types/database";
+import { getIntlTag, t } from "@/lib/i18n/server";
 
 type CustomerOrder = Order & {
   bags: { serial_number: string; model_label: string } | null;
@@ -64,78 +65,78 @@ export default async function CustomerDetailPage({
       <SavedToast />
       <p className="text-xs uppercase tracking-widest2 text-gold">
         <Link href="/customers" className="text-paper/45 hover:text-gold">
-          Clients Pro
+          {t("Clients Pro")}
         </Link>
       </p>
       <h1 className="mt-0.5 font-serif text-3xl text-paper">{customer.full_name}</h1>
       <p className="mt-1 text-sm text-paper/55">
-        {[customer.contact_name, customer.email, customer.phone].filter(Boolean).join(" · ") || "Aucune coordonnée"}
+        {[customer.contact_name, customer.email, customer.phone].filter(Boolean).join(" · ") || t("Aucune coordonnée")}
       </p>
 
       <div className="mb-6 mt-5 flex gap-5">
         <Link href={`/customers/${customer.id}`} className={tabClass(tab === "fiche")}>
-          Fiche
+          {t("Fiche")}
         </Link>
         <Link href={`/customers/${customer.id}?tab=historique`} className={tabClass(tab === "historique")}>
-          Historique · {orders.length}
+          {t("Historique ·")} {orders.length}
         </Link>
       </div>
 
-      {searchParams?.error && <p className="mb-4 text-sm text-danger">Erreur : {searchParams.error}</p>}
+      {searchParams?.error && <p className="mb-4 text-sm text-danger">{t("Erreur :")} {searchParams.error}</p>}
 
       {tab === "fiche" ? (
         <form action={updateWithId} className="card max-w-2xl space-y-6 rounded-sm p-6">
           <div className="space-y-3">
-            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">Entreprise</p>
+            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">{t("Entreprise")}</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="Nom de la societe">
+              <FormRow label={t("Nom de la societe")}>
                 <Input name="full_name" required defaultValue={customer.full_name} />
               </FormRow>
-              <FormRow label="Contact principal">
+              <FormRow label={t("Contact principal")}>
                 <Input name="contact_name" defaultValue={customer.contact_name ?? ""} />
               </FormRow>
             </div>
           </div>
 
           <div className="space-y-3">
-            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">Coordonnees</p>
+            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">{t("Coordonnees")}</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormRow label="Email">
+              <FormRow label={t("Email")}>
                 <Input type="email" name="email" defaultValue={customer.email ?? ""} />
               </FormRow>
-              <FormRow label="Telephone">
+              <FormRow label={t("Telephone")}>
                 <Input name="phone" defaultValue={customer.phone ?? ""} />
               </FormRow>
             </div>
           </div>
 
           <div className="space-y-3">
-            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">Adresse</p>
-            <FormRow label="Adresse (ligne 1)">
+            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">{t("Adresse")}</p>
+            <FormRow label={t("Adresse (ligne 1)")}>
               <Input name="address_line1" defaultValue={customer.address_line1 ?? ""} />
             </FormRow>
-            <FormRow label="Adresse (ligne 2, optionnelle)">
+            <FormRow label={t("Adresse (ligne 2, optionnelle)")}>
               <Input name="address_line2" defaultValue={customer.address_line2 ?? ""} />
             </FormRow>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FormRow label="Ville">
+              <FormRow label={t("Ville")}>
                 <Input name="city" defaultValue={customer.city ?? ""} />
               </FormRow>
-              <FormRow label="Region / Etat / Province">
+              <FormRow label={t("Region / Etat / Province")}>
                 <Input name="region" defaultValue={customer.region ?? ""} />
               </FormRow>
-              <FormRow label="Code postal">
+              <FormRow label={t("Code postal")}>
                 <Input name="postal_code" defaultValue={customer.postal_code ?? ""} />
               </FormRow>
             </div>
-            <FormRow label="Pays">
+            <FormRow label={t("Pays")}>
               <Select name="country" defaultValue={customer.country ?? "Etats-Unis"}>
                 {customer.country && !COUNTRIES.includes(customer.country) && (
                   <option value={customer.country}>{customer.country}</option>
                 )}
                 {COUNTRIES.map((country) => (
                   <option key={country} value={country}>
-                    {country}
+                    {t(country)}
                   </option>
                 ))}
               </Select>
@@ -143,31 +144,31 @@ export default async function CustomerDetailPage({
           </div>
 
           <div className="space-y-3">
-            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">Conditions commerciales</p>
+            <p className="text-[11px] uppercase tracking-widest2 text-paper/40">{t("Conditions commerciales")}</p>
             <PaymentTermsFields
               defaultTerms={customer.payment_terms}
               defaultPercent={customer.payment_terms_percent}
             />
-            <FormRow label="Tax ID / EIN (optionnel)">
+            <FormRow label={t("Tax ID / EIN (optionnel)")}>
               <Input name="tax_id" defaultValue={customer.tax_id ?? ""} />
             </FormRow>
-            <FormRow label="Notes">
+            <FormRow label={t("Notes")}>
               <Textarea name="notes" rows={3} defaultValue={customer.notes ?? ""} />
             </FormRow>
           </div>
 
           <div className="flex items-center justify-between pt-1">
             <p className="text-xs text-paper/45">
-              Client depuis le {formatDate(customer.created_at)} · {PAYMENT_TERMS_LABELS[customer.payment_terms]}
+              {t("Client depuis le")} {formatDate(customer.created_at, getIntlTag())} · {t(PAYMENT_TERMS_LABELS[customer.payment_terms])}
             </p>
             <div className="flex gap-2.5">
               <Link
                 href="/customers"
                 className="inline-flex items-center border border-line px-4 py-2 text-sm text-paper/70 hover:border-gold"
               >
-                Retour
+                {t("Retour")}
               </Link>
-              <Button type="submit">Enregistrer</Button>
+              <Button type="submit">{t("Enregistrer")}</Button>
             </div>
           </div>
         </form>
@@ -175,13 +176,13 @@ export default async function CustomerDetailPage({
         <div className="space-y-6">
           <div className="grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
             {[
-              { label: "Commandes", value: String(active.length) },
-              { label: "Chiffre d'affaires", value: formatMoney(revenue) },
-              { label: "Non solde", value: formatMoney(unpaid), warn: unpaid > 0 },
-              { label: "Derniere commande", value: formatDate(lastOrder) },
+              { label: t("Commandes"), value: String(active.length) },
+              { label: t("Chiffre d'affaires"), value: formatMoney(revenue, getIntlTag()) },
+              { label: t("Non solde"), value: formatMoney(unpaid, getIntlTag()), warn: unpaid > 0 },
+              { label: t("Derniere commande"), value: formatDate(lastOrder, getIntlTag()) },
             ].map((stat) => (
               <div key={stat.label} className="card rounded-sm p-4">
-                <p className="text-[11px] uppercase tracking-widest2 text-paper/45">{stat.label}</p>
+                <p className="text-[11px] uppercase tracking-widest2 text-paper/45">{t(stat.label)}</p>
                 <p className={cn("mt-1 font-serif text-xl", stat.warn ? "text-danger" : "text-paper")}>
                   {stat.value}
                 </p>
@@ -189,19 +190,19 @@ export default async function CustomerDetailPage({
             ))}
           </div>
           <p className="-mt-3 max-w-3xl text-[11px] text-paper/45">
-            Hors commandes annulees. « Non solde » = commandes en attente de paiement ou partiellement payees.
+            {t("Hors commandes annulees. « Non solde » = commandes en attente de paiement ou partiellement payees.")}
           </p>
 
           <div className="card overflow-hidden rounded-sm">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-widest2 text-paper/40">
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Commande</th>
-                  <th className="px-4 py-3">Sac / modele</th>
-                  <th className="px-4 py-3 text-right">Prix</th>
-                  <th className="px-4 py-3">Statut</th>
-                  <th className="px-4 py-3">Paiement</th>
+                  <th className="px-4 py-3">{t("Date")}</th>
+                  <th className="px-4 py-3">{t("Commande")}</th>
+                  <th className="px-4 py-3">{t("Sac / modele")}</th>
+                  <th className="px-4 py-3 text-right">{t("Prix")}</th>
+                  <th className="px-4 py-3">{t("Statut")}</th>
+                  <th className="px-4 py-3">{t("Paiement")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -213,7 +214,7 @@ export default async function CustomerDetailPage({
                     : null;
                   return (
                     <tr key={order.id} className="border-b border-line/60 last:border-0">
-                      <td className="px-4 py-3 text-paper/60">{formatDate(order.order_date)}</td>
+                      <td className="px-4 py-3 text-paper/60">{formatDate(order.order_date, getIntlTag())}</td>
                       <td className="px-4 py-3">
                         <Link href={`/orders/${order.id}`} className="text-gold hover:underline">
                           {order.order_name}
@@ -226,16 +227,16 @@ export default async function CustomerDetailPage({
                             ? `${order.desired_sku ? `${order.desired_sku} · ` : ""}${desired}`
                             : "-"}
                       </td>
-                      <td className="px-4 py-3 text-right text-paper/80">{formatMoney(order.sale_price)}</td>
+                      <td className="px-4 py-3 text-right text-paper/80">{formatMoney(order.sale_price, getIntlTag())}</td>
                       <td className="px-4 py-3">
                         {order.status === "annule" ? (
-                          <Badge tone="red">Annulee</Badge>
+                          <Badge tone="red">{t("Annulee")}</Badge>
                         ) : order.status === "livre" || order.status === "expedie" ? (
-                          <Badge tone="green">{order.status === "livre" ? "Livree" : "Expediee"}</Badge>
+                          <Badge tone="green">{order.status === "livre" ? t("Livree") : t("Expediee")}</Badge>
                         ) : order.bags || order.status !== "sac_a_commander" ? (
-                          <Badge tone="gold">En cours</Badge>
+                          <Badge tone="gold">{t("En cours")}</Badge>
                         ) : (
-                          <span className="text-xs text-paper/45">En attente de sac</span>
+                          <span className="text-xs text-paper/45">{t("En attente de sac")}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -244,7 +245,7 @@ export default async function CustomerDetailPage({
                             order.payment_status === "paye" ? "green" : order.payment_status === "partiel" ? "gold" : "neutral"
                           }
                         >
-                          {PAYMENT_STATUS_LABELS[order.payment_status]}
+                          {t(PAYMENT_STATUS_LABELS[order.payment_status])}
                         </Badge>
                       </td>
                     </tr>
@@ -253,7 +254,7 @@ export default async function CustomerDetailPage({
                 {orders.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-10 text-center text-paper/40">
-                      Aucune commande pour ce client.
+                      {t("Aucune commande pour ce client.")}
                     </td>
                   </tr>
                 )}

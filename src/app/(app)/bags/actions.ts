@@ -7,6 +7,7 @@ import type { PaymentStatus, SkuCatalog, StagePhase, StageStatus } from "@/types
 import { PAYMENT_STATUS_LABELS } from "@/lib/constants";
 import { fixedStageApplies, isFixedStage, isModelDependentStage, phaseRank } from "@/lib/stages";
 import { skuFitsBag, type FitBag, type FitModel } from "@/lib/sku";
+import { t } from "@/lib/i18n/server";
 
 function str(formData: FormData, key: string) {
   const v = formData.get(key);
@@ -64,10 +65,10 @@ export async function createBag(
     !sizeVerified ||
     !canvasVerified
   ) {
-    return { error: "Merci de renseigner tous les champs" };
+    return { error: t("Merci de renseigner tous les champs") };
   }
   if (Number.isNaN(factoryYear)) {
-    return { error: "L'annee de fabrication doit etre une annee a 4 chiffres (ex : 2019)." };
+    return { error: t("L'annee de fabrication doit etre une annee a 4 chiffres (ex : 2019).") };
   }
 
   // Le libelle affiche du sac est derive automatiquement du modele choisi
@@ -117,7 +118,7 @@ export async function createBag(
   let skuWarning: string | undefined;
   if (skuInput) {
     const assignResult = await assignSku(data.id, skuInput);
-    if (assignResult.error) skuWarning = `Sac cree, mais SKU non applique : ${assignResult.error}`;
+    if (assignResult.error) skuWarning = t("Sac cree, mais SKU non applique : {error}", { error: assignResult.error });
   }
 
   // Des commandes en statut "sac a commander" attendent peut-etre justement
@@ -139,7 +140,7 @@ export async function updateBag(bagId: string, formData: FormData) {
   if (Number.isNaN(factoryYear)) {
     redirect(
       `/bags/${bagId}?view=infos&error=${encodeURIComponent(
-        "L'annee de fabrication doit etre une annee a 4 chiffres (ex : 2019)."
+        t("L'annee de fabrication doit etre une annee a 4 chiffres (ex : 2019).")
       )}`
     );
   }
@@ -178,7 +179,7 @@ export async function updateBag(bagId: string, formData: FormData) {
 
   revalidatePath(`/bags/${bagId}`);
   revalidatePath("/bags");
-  redirect(`/bags/${bagId}?view=infos&saved=${encodeURIComponent("Modifications enregistrees")}`);
+  redirect(`/bags/${bagId}?view=infos&saved=${encodeURIComponent(t("Modifications enregistrees"))}`);
 }
 
 // Attribution d'un SKU depuis le stock : le SKU determine, via le catalogue
@@ -204,7 +205,7 @@ async function resolveCatalogEntry(
   bag: FitBag,
   models: Map<string, FitModel>
 ): Promise<{ entry?: SkuCatalog; error?: string }> {
-  const fits = (c: SkuCatalog) => skuFitsBag(bag, { sku: c.sku, bagModelId: c.bag_model_id }, models);
+  const fits = (c: SkuCatalog) => skuFitsBag(bag, { sku: c.sku, bagModelId: c.bag_model_id }, models, t);
 
   const exact = await supabase.from("sku_catalog").select("*").ilike("sku", input).maybeSingle();
   if (exact.error) return { error: exact.error.message };
@@ -213,14 +214,14 @@ async function resolveCatalogEntry(
     const fit = fits(entry);
     if (!fit.ok) {
       return {
-        error: `Le code ${entry.sku} correspond a ${fit.entryLabel}, mais ce sac est un ${fit.bagLabel}. Choisis un code de la bonne taille.`,
+        error: t("Le code {sku} correspond a {entryLabel}, mais ce sac est un {bagLabel}. Choisis un code de la bonne taille.", { sku: entry.sku, entryLabel: fit.entryLabel, bagLabel: fit.bagLabel }),
       };
     }
     return { entry };
   }
 
   const normalized = input.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (!normalized) return { error: `SKU "${input}" introuvable dans le catalogue.` };
+  if (!normalized) return { error: t("SKU \"{input}\" introuvable dans le catalogue.", { input }) };
   const designKey = normalized.startsWith("PK") ? normalized.slice(2) : normalized;
 
   let candidates: SkuCatalog[] = [];
@@ -232,11 +233,11 @@ async function resolveCatalogEntry(
     const { data } = await supabase.from("sku_catalog").select("*").ilike("sku", `${normalized}%`).limit(300);
     candidates = (data ?? []) as SkuCatalog[];
   }
-  if (candidates.length === 0) return { error: `SKU "${input}" introuvable dans le catalogue.` };
+  if (candidates.length === 0) return { error: t("SKU \"{input}\" introuvable dans le catalogue.", { input }) };
 
   const fitting = candidates.filter((c) => fits(c).ok);
   if (fitting.length === 0) {
-    return { error: `Aucun code « ${input} » ne correspond a ce sac (${fits(candidates[0]).bagLabel}).` };
+    return { error: t("Aucun code « {input} » ne correspond a ce sac ({bagLabel}).", { input, bagLabel: fits(candidates[0]).bagLabel }) };
   }
   if (fitting.length === 1) return { entry: fitting[0] };
 
@@ -245,7 +246,7 @@ async function resolveCatalogEntry(
     .map((c) => c.sku)
     .join(", ");
   return {
-    error: `« ${input} » correspond a ${fitting.length} codes pour ce sac : ${list}${fitting.length > 6 ? "…" : ""}. Precise le code (couleur).`,
+    error: t("« {input} » correspond a {length} codes pour ce sac : {list}{p4}. Precise le code (couleur).", { input, length: fitting.length, list, p4: fitting.length > 6 ? "…" : "" }),
   };
 }
 
@@ -255,7 +256,7 @@ export async function assignSku(
 ): Promise<{ error?: string; sku?: string }> {
   const supabase = createClient();
   const cleanSku = sku.trim();
-  if (!cleanSku) return { error: "SKU vide" };
+  if (!cleanSku) return { error: t("SKU vide") };
 
   const [{ data: bagIdentity }, { data: modelRows }] = await Promise.all([
     supabase.from("bags").select("model_id, model_label, size").eq("id", bagId).maybeSingle(),
@@ -275,7 +276,7 @@ export async function assignSku(
 
   const resolved = await resolveCatalogEntry(supabase, cleanSku, fitBag, models);
   if (resolved.error || !resolved.entry) {
-    return { error: resolved.error ?? `SKU "${cleanSku}" introuvable dans le catalogue.` };
+    return { error: resolved.error ?? t("SKU \"{cleanSku}\" introuvable dans le catalogue.", { cleanSku }) };
   }
   const catalogEntry = resolved.entry;
 
@@ -297,9 +298,7 @@ export async function assignSku(
       .neq("id", bagId);
     if ((count ?? 0) >= cap) {
       return {
-        error: `Plafond atteint : ${catalogEntry.sku} est limité à ${cap} pièce${cap > 1 ? "s" : ""} et ${count} sac${
-          (count ?? 0) > 1 ? "s l'utilisent" : " l'utilise"
-        } déjà.`,
+        error: t("Plafond atteint : {sku} est limité à {cap} pièce(s) ; {count} sac(s) déjà attribué(s).", { sku: catalogEntry.sku, cap, count: count ?? 0 }),
       };
     }
   }
@@ -461,7 +460,7 @@ export async function updateStageProgress(
 
       if (!order) {
         return {
-          error: "Impossible de valider cette etape : aucune commande n'est rattachee a ce sac.",
+          error: t("Impossible de valider cette etape : aucune commande n'est rattachee a ce sac."),
         };
       }
 
@@ -487,9 +486,9 @@ export async function updateStageProgress(
       if (requiredStatuses.length > 0 && !requiredStatuses.includes(order.payment_status)) {
         return {
           error:
-            "Impossible de valider cette etape : le paiement de la commande n'est pas encore suffisant (statut actuel : " +
-            (PAYMENT_STATUS_LABELS[order.payment_status as PaymentStatus] ?? order.payment_status) +
-            ").",
+            t("Impossible de valider cette etape : le paiement de la commande n'est pas encore suffisant (statut actuel : {status}).", {
+              status: t(PAYMENT_STATUS_LABELS[order.payment_status as PaymentStatus]) ?? order.payment_status,
+            }),
         };
       }
     }

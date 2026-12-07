@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
 
 // Bandeau de confirmation apres un enregistrement reussi. Se declenche quand
 // l'URL contient ?saved=<message> (pose par le server action juste avant sa
@@ -21,6 +22,7 @@ export function SavedToast() {
 }
 
 function SavedToastInner() {
+  const t = useT();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -30,7 +32,7 @@ function SavedToastInner() {
     const saved = searchParams.get("saved");
     if (!saved) return;
 
-    setMessage(saved === "1" ? "Enregistre" : saved);
+    setMessage(saved === "1" ? t("Enregistre") : saved);
 
     const params = new URLSearchParams(searchParams.toString());
     params.delete("saved");

@@ -3,6 +3,7 @@ import { Input, Select } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { FAMILIES, availabilityValue, isAvailable, type CollectionDesign } from "@/lib/collection";
 import { COMMERCIAL_EDITIONS, EXECUTIONS } from "@/lib/execution";
+import { t } from "@/lib/i18n/server";
 
 // Formulaire d'un design de la matrice (ajout si `design` est absent). Aucun
 // etat cote client : de simples cases a cocher dans un formulaire.
@@ -12,7 +13,7 @@ export function CollectionDesignForm({ design }: { design?: CollectionDesign }) 
       <form action={saveCollectionDesign} className="space-y-3.5">
         {design && <input type="hidden" name="id" value={design.id} />}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Input name="name" defaultValue={design?.name ?? ""} placeholder="Nom du design (ex : Square Painted)" required />
+          <Input name="name" defaultValue={design?.name ?? ""} placeholder={t("Nom du design (ex : Square Painted)")} required />
           <Select name="edition" defaultValue={design?.edition ?? COMMERCIAL_EDITIONS[1]}>
             {COMMERCIAL_EDITIONS.map((e) => (
               <option key={e} value={e}>
@@ -21,10 +22,10 @@ export function CollectionDesignForm({ design }: { design?: CollectionDesign }) 
             ))}
           </Select>
           <Select name="execution" defaultValue={design?.execution ?? ""}>
-            <option value="">Exécution : non précisée</option>
+            <option value="">{t("Exécution : non précisée")}</option>
             {EXECUTIONS.map((e) => (
               <option key={e.key} value={e.key}>
-                {e.label}
+                {t(e.label)}
               </option>
             ))}
           </Select>
@@ -33,7 +34,7 @@ export function CollectionDesignForm({ design }: { design?: CollectionDesign }) 
         <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
           {FAMILIES.map((family) => (
             <div key={family.key}>
-              <p className="mb-1 text-[11px] uppercase tracking-widest2 text-paper/45">{family.label}</p>
+              <p className="mb-1 text-[11px] uppercase tracking-widest2 text-paper/45">{t(family.label)}</p>
               <div className="flex flex-wrap gap-1.5">
                 {family.sizes.map((size) => (
                   <label key={size} className="cursor-pointer select-none">
@@ -55,14 +56,14 @@ export function CollectionDesignForm({ design }: { design?: CollectionDesign }) 
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="submit">{design ? "Enregistrer" : "Ajouter à la matrice"}</Button>
+          <Button type="submit">{design ? t("Enregistrer") : t("Ajouter à la matrice")}</Button>
         </div>
       </form>
       {design && (
         <form action={deleteCollectionDesign} className="mt-2">
           <input type="hidden" name="id" value={design.id} />
           <button type="submit" className="text-xs text-paper/40 hover:text-danger">
-            Retirer de la matrice
+            {t("Retirer de la matrice")}
           </button>
         </form>
       )}

@@ -4,8 +4,10 @@ import { useRef, useState, useTransition } from "react";
 import { uploadBagPhoto } from "@/app/(app)/bags/actions";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 export function PhotoCapture({ bagId }: { bagId: string }) {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,7 +33,7 @@ export function PhotoCapture({ bagId }: { bagId: string }) {
       }
       setStreaming(true);
     } catch {
-      setError("Impossible d'accéder à la caméra. Vérifie les autorisations du navigateur.");
+      setError(t("Impossible d'accéder à la caméra. Vérifie les autorisations du navigateur."));
     }
   }
 
@@ -73,7 +75,7 @@ export function PhotoCapture({ bagId }: { bagId: string }) {
           onClick={() => fileInputRef.current?.click()}
           disabled={isPending}
         >
-          Choisir un fichier
+          {t("Choisir un fichier")}
         </Button>
         <Button
           type="button"
@@ -81,7 +83,7 @@ export function PhotoCapture({ bagId }: { bagId: string }) {
           onClick={streaming ? stopWebcam : startWebcam}
           disabled={isPending}
         >
-          {streaming ? "Fermer la caméra" : "Utiliser la caméra"}
+          {streaming ? t("Fermer la caméra") : t("Utiliser la caméra")}
         </Button>
       </div>
 
@@ -106,12 +108,12 @@ export function PhotoCapture({ bagId }: { bagId: string }) {
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video ref={videoRef} className="w-full rounded-sm bg-black" autoPlay muted playsInline />
         <Button type="button" onClick={capturePhoto}>
-          Capturer
+          {t("Capturer")}
         </Button>
       </div>
       <canvas ref={canvasRef} className="hidden" />
 
-      {isPending && <p className="text-xs text-paper/40">Envoi en cours…</p>}
+      {isPending && <p className="text-xs text-paper/40">{t("Envoi en cours…")}</p>}
     </div>
   );
 }

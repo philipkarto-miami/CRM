@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { buildStageDetail, loadBagContext, loadEvents, serverNow } from "@/lib/atelier/server";
 import StageScreen from "./StageScreen";
+import { t } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,10 @@ export default async function AtelierStagePage({ params }: { params: { bagId: st
   if (!detail) {
     return (
       <div className="af-card" style={{ textAlign: "center", padding: 40 }}>
-        <p className="af-h2">{error ? "Impossible d'ouvrir cette étape" : "Étape introuvable"}</p>
-        <p className="af-sub">{error ?? "Cette étape n'existe pas pour ce sac."}</p>
+        <p className="af-h2">{error ? t("Impossible d'ouvrir cette étape") : t("Étape introuvable")}</p>
+        <p className="af-sub">{error ?? t("Cette étape n'existe pas pour ce sac.")}</p>
         <Link href={ctx ? `/atelier/${params.bagId}` : "/production"} className="af-btn af-btn--primary" style={{ marginTop: 16 }}>
-          Retour
+          {t("Retour")}
         </Link>
       </div>
     );

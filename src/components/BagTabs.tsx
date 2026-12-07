@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 type Tab = "fabrication" | "informations" | "photos";
 
@@ -23,22 +24,23 @@ export function BagTabs({
   photos: ReactNode;
   fabrication: ReactNode;
 }) {
+  const t = useT();
   const [tab, setTab] = useState<Tab>("fabrication");
 
   return (
     <div>
       <div className="mb-4 flex h-[46px] border-b border-line md:hidden">
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <button
-            key={t.id}
+            key={tb.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => setTab(tb.id)}
             className={cn(
               "flex-1 text-sm transition-colors",
-              tab === t.id ? "border-b-2 border-gold font-semibold text-gold" : "text-paper/50"
+              tab === tb.id ? "border-b-2 border-gold font-semibold text-gold" : "text-paper/50"
             )}
           >
-            {t.label}
+            {t(tb.label)}
           </button>
         ))}
       </div>

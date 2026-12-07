@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { LinkButton } from "@/components/ui/Button";
 import { formatDate, formatMoney, cn } from "@/lib/utils";
 import type { Order } from "@/types/database";
+import { getIntlTag, t } from "@/lib/i18n/server";
 
 type OrderWithRelations = Order & {
   customers: { full_name: string } | null;
@@ -71,7 +72,7 @@ export default async function SourcingPage() {
         .sort((a, b) => (b.purchase_date ?? "").localeCompare(a.purchase_date ?? ""))[0];
       const modelLabel = g.model
         ? [g.model.brands?.name, g.model.name, g.model.base_size].filter(Boolean).join(" ")
-        : "Modele non renseigne";
+        : t("Modele non renseigne");
       const oldestOrderDate = g.orders.reduce(
         (min, o) => (o.order_date < min ? o.order_date : min),
         g.orders[0].order_date
@@ -83,32 +84,31 @@ export default async function SourcingPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Commandes"
-        title="A sourcer"
-        action={<LinkButton href="/orders/new">+ Nouvelle commande</LinkButton>}
+        eyebrow={t("Commandes")}
+        title={t("A sourcer")}
+        action={<LinkButton href="/orders/new">{t("+ Nouvelle commande")}</LinkButton>}
       />
 
       <div className="mb-5 flex gap-5 text-[13px]">
         <Link href="/orders" className="text-paper/55 hover:text-gold">
-          Commandes
+          {t("Commandes")}
         </Link>
         <span className="border-b-2 border-gold pb-0.5 font-semibold text-gold">
-          A sourcer · {typedOrders.length}
+          {t("A sourcer ·")} {typedOrders.length}
         </span>
       </div>
 
       {typedOrders.length === 0 ? (
         <p className="card rounded-sm px-4 py-10 text-center text-sm text-paper/55">
-          Aucune commande en attente d&apos;un sac.{" "}
+          {t("Aucune commande en attente d'un sac.")}{" "}
           <Link href="/orders" className="text-gold underline">
-            Retour aux commandes
+            {t("Retour aux commandes")}
           </Link>
         </p>
       ) : (
         <>
           <p className="mb-4 text-sm text-paper/60">
-            {typedOrders.length} commande{typedOrders.length > 1 ? "s" : ""} attendent un sac — {groups.length} modele
-            {groups.length > 1 ? "s" : ""} a acheter, triees du plus urgent au plus recent.
+            {typedOrders.length} {typedOrders.length > 1 ? t("commandes") : t("commande")} {t("attendent un sac —")} {groups.length} {groups.length > 1 ? t("modeles") : t("modele")} {t("a acheter, triees du plus urgent au plus recent.")}
           </p>
 
           <div className="space-y-4">
@@ -118,23 +118,23 @@ export default async function SourcingPage() {
                   <div className="flex items-center gap-3">
                     <h3 className="font-serif text-lg text-paper">{group.modelLabel}</h3>
                     <span className="rounded-full border border-danger px-2.5 py-0.5 text-[10px] uppercase tracking-wide text-danger">
-                      × {group.orders.length} a acheter
+                      × {group.orders.length} {t("a acheter")}
                     </span>
                   </div>
                   <Link
                     href="/suppliers"
                     className="rounded-sm border border-line px-3.5 py-1.5 text-xs text-paper/70 hover:border-gold hover:text-gold"
                   >
-                    Voir les fournisseurs
+                    {t("Voir les fournisseurs")}
                   </Link>
                 </div>
                 <p className="px-5 pb-2.5 text-xs text-paper/55">
                   {group.freeBags.length > 0
-                    ? `${group.freeBags.length} sac de ce modele deja libre en stock — verifie la compatibilite SKU.`
+                    ? t("{length} sac de ce modele deja libre en stock — verifie la compatibilite SKU.", { length: group.freeBags.length })
                     : group.engagedExample
-                      ? `${group.modelBags.length} sac${group.modelBags.length > 1 ? "s" : ""} de ce modele en stock mais deja engage (${group.engagedExample.serial_number}).`
-                      : "Aucun sac de ce modele libre en stock."}
-                  {!group.lastPurchase && " Jamais achete — pas de prix de reference."}
+                      ? t("{length} {p2} de ce modele en stock mais deja engage ({serial_number}).", { length: group.modelBags.length, p2: group.modelBags.length > 1 ? t("sacs") : t("sac"), serial_number: group.engagedExample.serial_number })
+                      : t("Aucun sac de ce modele libre en stock.")}
+                  {!group.lastPurchase && (" " + t("Jamais achete — pas de prix de reference."))}
                 </p>
 
                 <div className="border-t border-line/60">
@@ -154,11 +154,11 @@ export default async function SourcingPage() {
                             : order.customers?.full_name ?? "-"}
                         </span>
                         <span className={cn(days > 14 ? "text-danger" : "text-paper/60")}>
-                          {formatDate(order.order_date)} · il y a {days} j
+                          {formatDate(order.order_date, getIntlTag())} · {t("il y a {days} j", { days })}
                         </span>
-                        <span className="text-paper/70">{order.sale_price ? formatMoney(order.sale_price) : "—"}</span>
+                        <span className="text-paper/70">{order.sale_price ? formatMoney(order.sale_price, getIntlTag()) : "—"}</span>
                         <Link href={`/orders#order-${order.id}`} className="text-right text-gold hover:underline">
-                          Voir la commande
+                          {t("Voir la commande")}
                         </Link>
                       </div>
                     );
@@ -167,10 +167,10 @@ export default async function SourcingPage() {
 
                 {group.lastPurchase && (
                   <div className="border-t border-line bg-gold/[0.04] px-5 py-2.5 text-xs text-paper/60">
-                    Dernier achat de ce modele :{" "}
+                    {t("Dernier achat de ce modele :")}{" "}
                     <span className="text-paper/85">
-                      {group.lastPurchase.suppliers?.name ?? "?"} — {formatMoney(group.lastPurchase.purchase_price)} —{" "}
-                      {formatDate(group.lastPurchase.purchase_date)}
+                      {group.lastPurchase.suppliers?.name ?? "?"} — {formatMoney(group.lastPurchase.purchase_price, getIntlTag())} —{" "}
+                      {formatDate(group.lastPurchase.purchase_date, getIntlTag())}
                     </span>
                   </div>
                 )}

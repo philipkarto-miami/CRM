@@ -14,6 +14,7 @@ import {
   type CatalogPhotoRow,
   type SiteProduct,
 } from "@/lib/sitephotos";
+import { t } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 // Lecture du flux du site : quelques secondes au plus.
@@ -55,7 +56,7 @@ export default async function SitePhotosPage({ searchParams }: { searchParams: {
   try {
     products = await fetchSiteProducts();
   } catch (e) {
-    siteError = e instanceof Error ? e.message : "Lecture du site impossible.";
+    siteError = e instanceof Error ? e.message : t("Lecture du site impossible.");
   }
 
   const { matches, unmatched } = matchSitePhotos(
@@ -71,26 +72,25 @@ export default async function SitePhotosPage({ searchParams }: { searchParams: {
   return (
     <div>
       <PageHeader
-        eyebrow="Catalogue"
-        title={design ? `Photos du site · PK${design}` : "Photos du site"}
+        eyebrow={t("Catalogue")}
+        title={design ? t("Photos du site · PK{design}", { design }) : t("Photos du site")}
         action={
           <LinkButton href={back} variant="secondary">
-            ← {design ? `PK${design}` : "Codes PK"}
+            ← {design ? t("PK{design}", { design }) : t("Codes PK")}
           </LinkButton>
         }
       />
       <p className="-mt-4 mb-6 max-w-2xl text-sm text-paper/55">
-        Les recto et verso publiés sur{" "}
+        {t("Les recto et verso publiés sur")}{" "}
         <a href={SITE_ORIGIN} target="_blank" rel="noreferrer" className="text-gold underline underline-offset-2">
-          philipkarto.com
+          {t("philipkarto.com")}
         </a>
-        , rapprochés des codes du catalogue par design, modèle et couleur. Les photos sont copiées dans le CRM : elles
-        restent là si le site change.
+        {t(", rapprochés des codes du catalogue par design, modèle et couleur. Les photos sont copiées dans le CRM : elles restent là si le site change.")}
       </p>
 
       {error && (
         <p className="mb-4 rounded-sm border border-danger bg-danger/5 px-3.5 py-2.5 text-xs text-danger">
-          Impossible de lire le catalogue : {error}
+          {t("Impossible de lire le catalogue :")} {error}
         </p>
       )}
       {siteError && (
@@ -100,13 +100,12 @@ export default async function SitePhotosPage({ searchParams }: { searchParams: {
       {!siteError && !error && (
         <>
           <p className="mb-5 text-xs text-paper/45">
-            {products.length} produit{products.length > 1 ? "s" : ""} lus sur le site · {matches.length} correspondance
-            {matches.length > 1 ? "s" : ""} · {photoCount} photo{photoCount > 1 ? "s" : ""}
+            {products.length} {products.length > 1 ? t("produits") : t("produit")} {t("lus sur le site ·")} {matches.length} {matches.length > 1 ? t("correspondances") : t("correspondance")} · {photoCount} {photoCount > 1 ? t("photos") : t("photo")}
           </p>
 
           {matches.length === 0 ? (
             <p className="py-8 text-center text-sm text-paper/45">
-              Aucune photo du site ne correspond {design ? "à ce design" : "aux codes du catalogue"}.
+              {t("Aucune photo du site ne correspond")} {design ? t("à ce design") : t("aux codes du catalogue")}.
             </p>
           ) : (
             <SitePhotosImporter
@@ -114,7 +113,7 @@ export default async function SitePhotosPage({ searchParams }: { searchParams: {
                 id: m.id,
                 designName: m.designName,
                 familyLabel: FAMILIES.find((f) => f.key === m.family)?.label ?? m.family,
-                colorLabel: colorLabel(m.color),
+                colorLabel: t(colorLabel(m.color)),
                 front: m.front,
                 back: m.back,
                 targets: m.targets,
@@ -125,7 +124,7 @@ export default async function SitePhotosPage({ searchParams }: { searchParams: {
           {unmatched.length > 0 && (
             <details className="mt-8 rounded-sm border border-line p-3.5">
               <summary className="cursor-pointer text-xs text-paper/60">
-                {unmatched.length} produit{unmatched.length > 1 ? "s" : ""} du site sans code correspondant
+                {unmatched.length} {unmatched.length > 1 ? t("produits") : t("produit")} {t("du site sans code correspondant")}
               </summary>
               <ul className="mt-3 space-y-1 text-xs text-paper/55">
                 {unmatched.map((u) => (
@@ -135,11 +134,11 @@ export default async function SitePhotosPage({ searchParams }: { searchParams: {
                 ))}
               </ul>
               <p className="mt-3 text-[11px] text-paper/40">
-                Design absent du catalogue (ex : capsules sans code PK) ou nom différent. Crée le design depuis{" "}
+                {t("Design absent du catalogue (ex : capsules sans code PK) ou nom différent. Crée le design depuis")}{" "}
                 <Link href="/catalogue/new" className="underline underline-offset-2">
-                  Nouveau design
+                  {t("Nouveau design")}
                 </Link>{" "}
-                puis relance.
+                {t("puis relance.")}
               </p>
             </details>
           )}

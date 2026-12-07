@@ -7,6 +7,7 @@ import { SavedToast } from "@/components/SavedToast";
 import { PHASE_LABELS, PHASE_ORDER } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { Bag, Customer, Order, StagePhase } from "@/types/database";
+import { t } from "@/lib/i18n/server";
 
 type OrderWithRelations = Order & {
   bags: (Bag & { current_phase: StagePhase }) | null;
@@ -74,26 +75,26 @@ export default async function OrdersPage({
     <div>
       <SavedToast />
       <PageHeader
-        eyebrow="Commandes"
-        title="Commandes clients"
+        eyebrow={t("Commandes")}
+        title={t("Commandes clients")}
         action={
           <div className="flex items-center gap-2.5">
             <a
               href="/orders/export"
               className="inline-flex items-center justify-center gap-2 border border-line px-4 py-2 text-sm tracking-wide text-paper transition-colors hover:border-gold hover:text-gold"
             >
-              Exporter
+              {t("Exporter")}
             </a>
-            <LinkButton href="/orders/new">+ Nouvelle commande</LinkButton>
+            <LinkButton href="/orders/new">{t("+ Nouvelle commande")}</LinkButton>
           </div>
         }
       />
 
       <div className="mb-5 flex gap-5 text-[13px]">
-        <span className="border-b-2 border-gold pb-0.5 font-semibold text-gold">Commandes</span>
+        <span className="border-b-2 border-gold pb-0.5 font-semibold text-gold">{t("Commandes")}</span>
         {pendingCount > 0 && (
           <Link href="/orders/sourcing" className="text-paper/55 hover:text-gold">
-            A sourcer · {pendingCount}
+            {t("A sourcer ·")} {pendingCount}
           </Link>
         )}
       </div>
@@ -106,7 +107,7 @@ export default async function OrdersPage({
             !activePhase ? "border-gold bg-gold/10 text-gold" : "border-line text-paper/60"
           )}
         >
-          Toutes · {allOrders.length}
+          {t("Toutes ·")} {allOrders.length}
         </Link>
         {PHASE_ORDER.filter((phase) => (countsByPhase.get(phase) ?? 0) > 0).map((phase) => (
           <Link
@@ -117,7 +118,7 @@ export default async function OrdersPage({
               activePhase === phase ? "border-gold bg-gold/10 text-gold" : "border-line text-paper/60"
             )}
           >
-            {PHASE_LABELS[phase]} · {countsByPhase.get(phase) ?? 0}
+            {t(PHASE_LABELS[phase])} · {countsByPhase.get(phase) ?? 0}
           </Link>
         ))}
       </div>
@@ -126,12 +127,12 @@ export default async function OrdersPage({
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line text-xs uppercase tracking-widest2 text-paper/40">
-              <th className="px-4 py-3">Commande</th>
-              <th className="px-4 py-3">Sac / modele souhaite</th>
-              <th className="px-4 py-3">Client</th>
-              <th className="px-4 py-3">Statut</th>
-              <th className="px-4 py-3">Paiement</th>
-              <th className="px-4 py-3">Date</th>
+              <th className="px-4 py-3">{t("Commande")}</th>
+              <th className="px-4 py-3">{t("Sac / modele souhaite")}</th>
+              <th className="px-4 py-3">{t("Client")}</th>
+              <th className="px-4 py-3">{t("Statut")}</th>
+              <th className="px-4 py-3">{t("Paiement")}</th>
+              <th className="px-4 py-3">{t("Date")}</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -172,7 +173,7 @@ export default async function OrdersPage({
             {filteredOrders.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-10 text-center text-paper/40">
-                  Aucune commande ne correspond a ce filtre.
+                  {t("Aucune commande ne correspond a ce filtre.")}
                 </td>
               </tr>
             )}

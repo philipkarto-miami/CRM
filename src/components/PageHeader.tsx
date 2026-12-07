@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n/server";
 export function PageHeader({
   eyebrow,
   title,
@@ -11,7 +12,7 @@ export function PageHeader({
     <div className="mb-8 flex items-start justify-between">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="font-serif text-3xl text-paper">{title}</h1>
+        <h1 className="font-serif text-3xl text-paper">{t(title)}</h1>
       </div>
       {action}
     </div>

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { PHASE_LABELS, PHASE_ORDER } from "@/lib/constants";
 import { formatDate, cn } from "@/lib/utils";
 import type { Bag, StagePhase } from "@/types/database";
+import { getIntlTag, t } from "@/lib/i18n/server";
 
 const PAGE_SIZE = 50;
 
@@ -184,9 +185,9 @@ export default async function BagsPage({
   return (
     <div>
       <PageHeader
-        eyebrow="Stock"
-        title="Sacs en stock"
-        action={<LinkButton href="/bags/new">+ Nouveau sac</LinkButton>}
+        eyebrow={t("Stock")}
+        title={t("Sacs en stock")}
+        action={<LinkButton href="/bags/new">{t("+ Nouveau sac")}</LinkButton>}
       />
 
       <form className="mb-5 flex flex-wrap items-center gap-3" method="get">
@@ -194,7 +195,7 @@ export default async function BagsPage({
           type="search"
           name="q"
           defaultValue={q}
-          placeholder="N° série, modèle, SKU…"
+          placeholder={t("N° série, modèle, SKU…")}
           className="input-base w-full px-3 py-2 text-sm sm:w-[300px]"
         />
         {activePhase && <input type="hidden" name="phase" value={activePhase} />}
@@ -219,7 +220,7 @@ export default async function BagsPage({
             !activeGroup ? "border-b-2 border-gold pb-0.5 font-semibold text-gold" : "text-paper/55 hover:text-gold"
           )}
         >
-          Toutes · {sansCommandeCount + attribueCount + livreCount}
+          {t("Toutes ·")} {sansCommandeCount + attribueCount + livreCount}
         </Link>
         <Link
           href={groupHref("sans_commande")}
@@ -229,7 +230,7 @@ export default async function BagsPage({
               : "text-paper/55 hover:text-gold"
           )}
         >
-          {GROUP_LABELS.sans_commande} · {sansCommandeCount}
+          {t(GROUP_LABELS.sans_commande)} · {sansCommandeCount}
         </Link>
         <Link
           href={groupHref("attribue")}
@@ -239,7 +240,7 @@ export default async function BagsPage({
               : "text-paper/55 hover:text-gold"
           )}
         >
-          {GROUP_LABELS.attribue} · {attribueCount}
+          {t(GROUP_LABELS.attribue)} · {attribueCount}
         </Link>
         <Link
           href={groupHref("livre")}
@@ -249,7 +250,7 @@ export default async function BagsPage({
               : "text-paper/55 hover:text-gold"
           )}
         >
-          {GROUP_LABELS.livre} · {livreCount}
+          {t(GROUP_LABELS.livre)} · {livreCount}
         </Link>
       </div>
 
@@ -268,7 +269,7 @@ export default async function BagsPage({
               !activePhase ? "border-gold bg-gold/10 text-gold" : "border-line text-paper/60"
             )}
           >
-            Toutes les phases · {totalCount}
+            {t("Toutes les phases ·")} {totalCount}
           </Link>
           {PHASE_ORDER.filter((phase) => (countsByPhase.get(phase) ?? 0) > 0).map((phase) => (
             <Link
@@ -279,7 +280,7 @@ export default async function BagsPage({
                 activePhase === phase ? "border-gold bg-gold/10 text-gold" : "border-line text-paper/60"
               )}
             >
-              {PHASE_LABELS[phase]} · {countsByPhase.get(phase) ?? 0}
+              {t(PHASE_LABELS[phase])} · {countsByPhase.get(phase) ?? 0}
             </Link>
           ))}
           {lateCount > 0 && (
@@ -290,7 +291,7 @@ export default async function BagsPage({
                 late ? "border-danger bg-danger/10 text-danger" : "border-danger/50 text-danger"
               )}
             >
-              En retard · {lateCount}
+              {t("En retard ·")} {lateCount}
             </Link>
           )}
         </div>
@@ -302,18 +303,18 @@ export default async function BagsPage({
             <tr className="border-b border-line text-xs uppercase tracking-widest2 text-paper/60">
               <th className="px-4 py-3">
                 <Link href={buildHref({ sort: "serial", dir: sort === "serial" && dir === "asc" ? "desc" : "asc" })}>
-                  N° série {sortIndicator("serial")}
+                  {t("N° série")} {sortIndicator("serial")}
                 </Link>
               </th>
-              <th className="px-4 py-3">Modele</th>
-              <th className="px-4 py-3">SKU</th>
-              <th className="px-4 py-3">Commande</th>
-              <th className="px-4 py-3">Statut</th>
+              <th className="px-4 py-3">{t("Modele")}</th>
+              <th className="px-4 py-3">{t("SKU")}</th>
+              <th className="px-4 py-3">{t("Commande")}</th>
+              <th className="px-4 py-3">{t("Statut")}</th>
               <th className="px-4 py-3">
                 <Link
                   href={buildHref({ sort: "delivery", dir: sort === "delivery" && dir === "asc" ? "desc" : "asc" })}
                 >
-                  Livraison {sortIndicator("delivery")}
+                  {t("Livraison")} {sortIndicator("delivery")}
                 </Link>
               </th>
             </tr>
@@ -346,11 +347,11 @@ export default async function BagsPage({
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge tone="gold">{PHASE_LABELS[bag.current_phase]}</Badge>
+                    <Badge tone="gold">{t(PHASE_LABELS[bag.current_phase])}</Badge>
                   </td>
                   <td className={cn("px-4 py-3", isLate ? "text-danger" : "text-paper/60")}>
                     {isLate && "⚠ "}
-                    {formatDate(bag.delivery_date)}
+                    {formatDate(bag.delivery_date, getIntlTag())}
                   </td>
                 </tr>
               );
@@ -358,7 +359,7 @@ export default async function BagsPage({
             {(!bags || bags.length === 0) && (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-paper/60">
-                  Aucun sac ne correspond a ces filtres.
+                  {t("Aucun sac ne correspond a ces filtres.")}
                 </td>
               </tr>
             )}
@@ -368,17 +369,17 @@ export default async function BagsPage({
 
       <div className="mt-3 flex items-center justify-between text-xs text-paper/60">
         <p>
-          {filteredCount ?? 0} sac{(filteredCount ?? 0) > 1 ? "s" : ""} · page {page}/{totalPages}
+          {filteredCount ?? 0} {(filteredCount ?? 0) > 1 ? t("sacs") : t("sac")} {t("· page")} {page}/{totalPages}
         </p>
         <div className="flex gap-3">
           {page > 1 && (
             <Link href={buildHref({ page: String(page - 1) })} className="hover:text-gold">
-              ← Precedente
+              {t("← Precedente")}
             </Link>
           )}
           {page < totalPages && (
             <Link href={buildHref({ page: String(page + 1) })} className="hover:text-gold">
-              Suivante →
+              {t("Suivante →")}
             </Link>
           )}
         </div>

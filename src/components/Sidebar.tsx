@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/database";
 import { LogoutButton } from "@/components/LogoutButton";
+import { useT } from "@/lib/i18n/client";
 
 const NAV: { href: string; label: string; roles?: UserRole[] }[] = [
   { href: "/dashboard", label: "Tableau de bord" },
@@ -29,14 +30,15 @@ function SidebarContent({
   fullName: string;
   onNavigate?: () => void;
 }) {
+  const t = useT();
   const pathname = usePathname();
 
   return (
     <>
       <div className="px-6 py-8">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/philip-karto-logo-white.avif" alt="Philip Karto" className="h-6 w-auto" />
-        <p className="mt-2 text-[0.7rem] uppercase tracking-widest2 text-gold">Atelier CRM</p>
+        <img src="/philip-karto-logo-white.avif" alt={t("Philip Karto")} className="h-6 w-auto" />
+        <p className="mt-2 text-[0.7rem] uppercase tracking-widest2 text-gold">{t("Atelier CRM")}</p>
       </div>
 
       <nav className="flex-1 space-y-1 px-3">
@@ -54,7 +56,7 @@ function SidebarContent({
                   : "border-l-2 border-transparent text-white/50 hover:text-white/90"
               )}
             >
-              {item.label}
+              {t(item.label)}
             </Link>
           );
         })}
@@ -70,6 +72,7 @@ function SidebarContent({
 }
 
 export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -88,7 +91,7 @@ export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Ouvrir le menu"
+          aria-label={t("Ouvrir le menu")}
           className="flex h-11 w-11 items-center justify-center -ml-2 text-white/70 hover:text-white"
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -96,7 +99,7 @@ export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }
           </svg>
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/philip-karto-logo-white.avif" alt="Philip Karto" className="h-5 w-auto" />
+        <img src="/philip-karto-logo-white.avif" alt={t("Philip Karto")} className="h-5 w-auto" />
       </div>
 
       {/* Sidebar desktop, toujours visible a partir de md. */}
@@ -109,7 +112,7 @@ export function Sidebar({ role, fullName }: { role: UserRole; fullName: string }
         <div className="fixed inset-0 z-50 md:hidden">
           <button
             type="button"
-            aria-label="Fermer le menu"
+            aria-label={t("Fermer le menu")}
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/40"
           />
