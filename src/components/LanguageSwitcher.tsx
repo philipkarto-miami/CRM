@@ -59,7 +59,7 @@ function Flag({ code, className }: { code: Locale; className?: string }) {
 // drapeaux. La langue est retenue dans un cookie (par appareil : chaque tablette de
 // l'atelier garde la sienne) puis la page est rechargée côté serveur pour tout
 // traduire d'un coup.
-export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "atelier" }) {
+export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "atelier" | "sidebar" }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -68,6 +68,7 @@ export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "ateli
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const atelier = variant === "atelier";
+  const sidebar = variant === "sidebar";
 
   // Ferme le menu au clic / toucher ailleurs et sur Échap.
   useEffect(() => {
@@ -114,8 +115,11 @@ export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "ateli
           atelier
             ? cn("af-lang__btn", open && "af-lang__btn--on", pending && "af-lang__btn--busy")
             : cn(
-                "block rounded-full p-0.5 ring-1 ring-line transition hover:ring-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-                open && "ring-gold",
+                "block rounded-full p-0.5 ring-1 transition focus-visible:outline-none focus-visible:ring-2",
+                sidebar
+                  ? "ring-white/30 hover:ring-goldBright focus-visible:ring-goldBright"
+                  : "ring-line hover:ring-gold focus-visible:ring-gold",
+                open && (sidebar ? "ring-goldBright" : "ring-gold"),
                 pending && "opacity-60"
               )
         }
@@ -130,7 +134,10 @@ export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "ateli
           className={
             atelier
               ? "af-lang__menu pk-pop"
-              : "pk-pop absolute right-0 top-full z-30 mt-2 min-w-[10rem] rounded-sm border border-line bg-bone p-1 shadow-lg"
+              : cn(
+                  "pk-pop absolute right-0 top-full z-50 mt-2 min-w-[10rem] rounded-sm border p-1 shadow-lg",
+                  sidebar ? "border-white/15 bg-[#1b1b1b]" : "border-line bg-bone"
+                )
           }
         >
           {others.map((code) => (
@@ -143,7 +150,10 @@ export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "ateli
               className={
                 atelier
                   ? "af-lang__item"
-                  : "flex w-full items-center gap-3 rounded-sm px-2.5 py-2 text-left text-sm text-paper transition-colors hover:bg-gold/10"
+                  : cn(
+                      "flex w-full items-center gap-3 rounded-sm px-2.5 py-2 text-left text-sm transition-colors",
+                      sidebar ? "text-white hover:bg-white/10" : "text-paper hover:bg-gold/10"
+                    )
               }
             >
               <Flag code={code} className={atelier ? "h-8 w-8" : "h-6 w-6"} />
