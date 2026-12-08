@@ -49,7 +49,7 @@ function FlagArt({ code }: { code: Locale }) {
 
 function Flag({ code, className }: { code: Locale; className?: string }) {
   return (
-    <span className={cn("inline-block shrink-0 overflow-hidden rounded-full", className)}>
+    <span className={cn("block shrink-0 overflow-hidden rounded-full", className)}>
       <FlagArt code={code} />
     </span>
   );
@@ -115,7 +115,7 @@ export function LanguageSwitcher({ variant = "crm" }: { variant?: "crm" | "ateli
           atelier
             ? cn("af-lang__btn", open && "af-lang__btn--on", pending && "af-lang__btn--busy")
             : cn(
-                "block rounded-full p-0.5 ring-1 transition focus-visible:outline-none focus-visible:ring-2",
+                "flex h-7 w-7 items-center justify-center rounded-full ring-1 transition focus-visible:outline-none focus-visible:ring-2",
                 sidebar
                   ? "ring-white/30 hover:ring-goldBright focus-visible:ring-goldBright"
                   : "ring-line hover:ring-gold focus-visible:ring-gold",
